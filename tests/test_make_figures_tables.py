@@ -76,7 +76,7 @@ def test_resolve_cli_args_falls_back_to_sample_profile_without_real_markers(tmp_
     assert resolved.events == str(tmp_path / "data" / "processed" / "events_clean.csv")
     assert resolved.event_summary == str(tmp_path / "results" / "event_study" / "event_study_summary.csv")
     assert resolved.rdd_summary == ""
-    assert resolved.rdd_output_dir == str(tmp_path / "results" / "literature" / "hs300_rdd")
+    assert resolved.rdd_output_dir == str(tmp_path / "results" / "tables" / "hs300_rdd")
     assert resolved.tables_dir == str(tmp_path / "results" / "tables")
     assert resolved.results_manifest == str(tmp_path / "results" / "tables" / "results_manifest.csv")
 

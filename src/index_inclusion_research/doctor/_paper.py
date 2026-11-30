@@ -16,8 +16,20 @@ from ._common import (
     ROOT,
     CheckResult,
     Status,
+    _is_clean_checkout,
     _relative_label,
 )
+
+
+def _newer_local_inputs(artifact: Path, *inputs: Path) -> list[Path]:
+    artifact_mtime = artifact.stat().st_mtime
+    return [
+        path
+        for path in inputs
+        if path.exists()
+        and path.stat().st_mtime > artifact_mtime
+        and not _is_clean_checkout(artifact, path)
+    ]
 
 
 def check_paper_integrity() -> CheckResult:
@@ -106,25 +118,7 @@ def check_public_summary_freshness(
             ),
             fix=fix_command,
         )
-    if (
-        os.getenv("CI", "").lower() == "true"
-        and summary_path.is_relative_to(ROOT)
-        and verdicts_csv_path.is_relative_to(ROOT)
-    ):
-        return CheckResult(
-            name=name,
-            status="pass",
-            message=(
-                f"public summary {_relative_label(summary_path)} is present; "
-                "skipping mtime freshness in CI because checkout mtimes are "
-                "not generation times."
-            ),
-        )
-    summary_mtime = summary_path.stat().st_mtime
-    stale_inputs: list[Path] = []
-    for csv in (verdicts_csv_path, pap_csv_path, rdd_csv_path):
-        if csv.exists() and csv.stat().st_mtime > summary_mtime:
-            stale_inputs.append(csv)
+    stale_inputs = _newer_local_inputs(summary_path, verdicts_csv_path, pap_csv_path, rdd_csv_path)
     if stale_inputs:
         details = tuple(
             f"{_relative_label(p)} mtime newer than "
@@ -146,8 +140,7 @@ def check_public_summary_freshness(
         name=name,
         status="pass",
         message=(
-            f"public summary {_relative_label(summary_path)} is fresher "
-            f"than {_relative_label(verdicts_csv_path)} and siblings."
+            f"No newer local inputs found for public summary {_relative_label(summary_path)}."
         ),
     )
 
@@ -176,7 +169,8 @@ def check_paper_skeleton_freshness(
         "paper/skeleton.md."
     )
     if (
-        os.getenv("CI", "").lower() == "true"
+        not skeleton_path.exists()
+        and os.getenv("CI", "").lower() == "true"
         and skeleton_path.is_relative_to(ROOT)
         and verdicts_csv_path.is_relative_to(ROOT)
     ):
@@ -185,9 +179,7 @@ def check_paper_skeleton_freshness(
             status="pass",
             message=(
                 f"paper skeleton {_relative_label(skeleton_path)} is "
-                "generated/gitignored; skipping presence and mtime freshness "
-                "in CI because fresh checkouts do not include paper/ and "
-                "checkout mtimes are not generation times."
+                "missing in CI; skipping the generated artifact presence check."
             ),
         )
     if not skeleton_path.exists():
@@ -209,16 +201,13 @@ def check_paper_skeleton_freshness(
             ),
             fix=fix_command,
         )
-    skeleton_mtime = skeleton_path.stat().st_mtime
-    stale_inputs: list[Path] = []
-    for csv in (
+    stale_inputs = _newer_local_inputs(
+        skeleton_path,
         verdicts_csv_path,
         pap_csv_path,
         rdd_csv_path,
         public_summary_path,
-    ):
-        if csv.exists() and csv.stat().st_mtime > skeleton_mtime:
-            stale_inputs.append(csv)
+    )
     if stale_inputs:
         details = tuple(
             f"{_relative_label(p)} mtime newer than "
@@ -240,8 +229,7 @@ def check_paper_skeleton_freshness(
         name=name,
         status="pass",
         message=(
-            f"paper skeleton {_relative_label(skeleton_path)} is fresher "
-            f"than {_relative_label(verdicts_csv_path)} and siblings."
+            f"No newer local inputs found for paper skeleton {_relative_label(skeleton_path)}."
         ),
     )
 
@@ -270,7 +258,8 @@ def check_methodology_summary_freshness(
         "paper/methodology_summary.md."
     )
     if (
-        os.getenv("CI", "").lower() == "true"
+        not summary_path.exists()
+        and os.getenv("CI", "").lower() == "true"
         and summary_path.is_relative_to(ROOT)
         and verdicts_csv_path.is_relative_to(ROOT)
     ):
@@ -279,9 +268,7 @@ def check_methodology_summary_freshness(
             status="pass",
             message=(
                 f"methodology summary {_relative_label(summary_path)} is "
-                "generated/gitignored; skipping presence and mtime freshness "
-                "in CI because fresh checkouts may not include paper/ and "
-                "checkout mtimes are not generation times."
+                "missing in CI; skipping the generated artifact presence check."
             ),
         )
     if not summary_path.exists():
@@ -303,15 +290,12 @@ def check_methodology_summary_freshness(
             ),
             fix=fix_command,
         )
-    summary_mtime = summary_path.stat().st_mtime
-    stale_inputs: list[Path] = []
-    for csv in (
+    stale_inputs = _newer_local_inputs(
+        summary_path,
         verdicts_csv_path,
         public_summary_path,
         centrality_csv_path,
-    ):
-        if csv.exists() and csv.stat().st_mtime > summary_mtime:
-            stale_inputs.append(csv)
+    )
     if stale_inputs:
         details = tuple(
             f"{_relative_label(p)} mtime newer than "
@@ -333,7 +317,6 @@ def check_methodology_summary_freshness(
         name=name,
         status="pass",
         message=(
-            f"methodology summary {_relative_label(summary_path)} is fresher "
-            f"than {_relative_label(verdicts_csv_path)} and siblings."
+            f"No newer local inputs found for methodology summary {_relative_label(summary_path)}."
         ),
     )

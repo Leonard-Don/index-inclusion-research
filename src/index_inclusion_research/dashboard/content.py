@@ -523,12 +523,13 @@ def _build_paper_info_frames(
             {"项目": "市场 / 指数", "内容": record.get("市场 / 指数", "")},
             {"项目": "方法 / 关键词", "内容": record.get("方法 / 关键词", "")},
             {"项目": "研究主线", "内容": display_project_module},
-            {
-                "项目": "原文入口",
-                "内容": f'<a href="/paper/{paper_id}/pdf" target="_blank">查看原文 PDF</a>',
-            },
         ]
     )
+    if paper.exists:
+        info_frame.loc[len(info_frame)] = {
+            "项目": "原文入口",
+            "内容": f'<a href="/paper/{paper_id}/pdf" target="_blank" rel="noopener">查看原文 PDF</a>',
+        }
     deep_frame = pd.DataFrame(
         [
             {"分析维度": "识别对象", "内容": record.get("识别对象", "")},
@@ -908,7 +909,7 @@ def load_paper_detail_result(
                 "href": f"/paper/{paper_id}/pdf",
                 "target": "_blank",
             }
-        ],
+        ] if paper.exists else [],
         "output_dir": "",
     }
 

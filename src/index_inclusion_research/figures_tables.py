@@ -414,7 +414,7 @@ def _profile_paths(profile: str, *, root: Path = ROOT) -> dict[str, str]:
         "regression_coefs": str(root / "results" / "regressions" / "regression_coefficients.csv"),
         "regression_models": str(root / "results" / "regressions" / "regression_models.csv"),
         "rdd_summary": "",
-        "rdd_output_dir": str(root / "results" / "literature" / "hs300_rdd"),
+        "rdd_output_dir": str(root / "results" / "tables" / "hs300_rdd"),
         "long_window_output_dir": "",
         "figures_dir": str(root / "results" / "figures"),
         "tables_dir": str(root / "results" / "tables"),
@@ -498,64 +498,65 @@ def main(argv: list[str] | None = None) -> None:
     if not average_paths.empty:
         plot_average_paths(average_paths, args.figures_dir)
 
-    # HS300 RDD robustness forest plot — produced from
-    # results/literature/hs300_rdd/rdd_robustness.csv when present, so
-    # the figure stays in lockstep with the main figure refresh cycle.
-    _maybe_build_hs300_rdd_forest_plot(
-        rdd_output_dir=Path(args.rdd_output_dir) if args.rdd_output_dir else None,
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+    if args.profile == "real":
+        # HS300 RDD robustness forest plot — produced from
+        # results/literature/hs300_rdd/rdd_robustness.csv when present, so
+        # the figure stays in lockstep with the main figure refresh cycle.
+        _maybe_build_hs300_rdd_forest_plot(
+            rdd_output_dir=Path(args.rdd_output_dir) if args.rdd_output_dir else None,
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # CMA verdicts cross-hypothesis forest plot — paired with the HS300
-    # RDD plot so the paper has both the single-spec robustness view
-    # and the cross-hypothesis evidence-strength overview in lockstep.
-    _maybe_build_cma_verdicts_forest(
-        tables_dir=Path(args.tables_dir) if args.tables_dir else None,
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+        # CMA verdicts cross-hypothesis forest plot — paired with the HS300
+        # RDD plot so the paper has both the single-spec robustness view
+        # and the cross-hypothesis evidence-strength overview in lockstep.
+        _maybe_build_cma_verdicts_forest(
+            tables_dir=Path(args.tables_dir) if args.tables_dir else None,
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # Sensitivity-aware version of the CMA forest — opt-in (renders only
-    # when results/sensitivity/threshold_<T>/ caches exist). Building the
-    # cache itself is the responsibility of
-    # `index-inclusion-build-cma-sensitivity-forest`; here we only
-    # re-render the figure from existing CSVs so make-figures-tables
-    # never silently re-runs the full CMA pipeline 4×.
-    _maybe_build_cma_sensitivity_forest(
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+        # Sensitivity-aware version of the CMA forest — opt-in (renders only
+        # when results/sensitivity/threshold_<T>/ caches exist). Building the
+        # cache itself is the responsibility of
+        # `index-inclusion-build-cma-sensitivity-forest`; here we only
+        # re-render the figure from existing CSVs so make-figures-tables
+        # never silently re-runs the full CMA pipeline 4×.
+        _maybe_build_cma_sensitivity_forest(
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # AR-engine-aware version of the CMA forest — opt-in (renders only
-    # when results/sensitivity/ar_<engine>/ caches exist). Same cache-
-    # only contract as the threshold variant above; refreshing the
-    # caches is the explicit job of
-    # `index-inclusion-build-cma-ar-engine-forest`.
-    _maybe_build_cma_ar_engine_forest(
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+        # AR-engine-aware version of the CMA forest — opt-in (renders only
+        # when results/sensitivity/ar_<engine>/ caches exist). Same cache-
+        # only contract as the threshold variant above; refreshing the
+        # caches is the explicit job of
+        # `index-inclusion-build-cma-ar-engine-forest`.
+        _maybe_build_cma_ar_engine_forest(
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # 2D robustness heatmap that crosses both methodological axes
-    # (4 thresholds × 2 AR engines = 8 cells per hypothesis). Cache-
-    # only re-render here; the explicit refresh CLI is
-    # `index-inclusion-build-cma-2d-robustness-heatmap`.
-    _maybe_build_cma_2d_robustness_heatmap(
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+        # 2D robustness heatmap that crosses both methodological axes
+        # (4 thresholds × 2 AR engines = 8 cells per hypothesis). Cache-
+        # only re-render here; the explicit refresh CLI is
+        # `index-inclusion-build-cma-2d-robustness-heatmap`.
+        _maybe_build_cma_2d_robustness_heatmap(
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # CMA verdict-evolution timeline (40th CLI). Pulls verdict history
-    # from the git log of cma_hypothesis_verdicts.csv and renders a
-    # 7-swimlane figure. Skipped silently if the repo isn't a git
-    # working tree or the CSV has no recorded history (the renderer
-    # already emits a placeholder figure in that case).
-    _maybe_build_verdict_timeline(
-        figures_dir=Path(args.figures_dir) if args.figures_dir else None,
-    )
+        # CMA verdict-evolution timeline (40th CLI). Pulls verdict history
+        # from the git log of cma_hypothesis_verdicts.csv and renders a
+        # 7-swimlane figure. Skipped silently if the repo isn't a git
+        # working tree or the CSV has no recorded history (the renderer
+        # already emits a placeholder figure in that case).
+        _maybe_build_verdict_timeline(
+            figures_dir=Path(args.figures_dir) if args.figures_dir else None,
+        )
 
-    # Literature chronology timeline (47th CLI). Reads the static
-    # PAPER_LIBRARY plus citation_centrality.csv (in-degree column) and
-    # renders the 16-paper year × research-thread scatter. Never crashes
-    # the figures pipeline — the renderer tolerates a missing centrality
-    # CSV with uniform marker sizes.
-    _maybe_build_literature_timeline()
+        # Literature chronology timeline (47th CLI). Reads the static
+        # PAPER_LIBRARY plus citation_centrality.csv (in-degree column) and
+        # renders the 16-paper year × research-thread scatter. Never crashes
+        # the figures pipeline — the renderer tolerates a missing centrality
+        # CSV with uniform marker sizes.
+        _maybe_build_literature_timeline()
 
     # Descriptive event-study robustness artifacts (parallel-trends AAR,
     # pseudo-event-date placebo, main-CAR permutation test, event-clustered

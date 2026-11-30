@@ -140,10 +140,12 @@ def _select_columns(frame: pd.DataFrame, columns: list[str]) -> pd.DataFrame:
 
 
 def _path_payload(path: Path, *, root: Path = ROOT) -> dict[str, object]:
+    relative_path = _relative_label(path, root=root)
     return {
         "label": _path_display_label(path),
+        "path": relative_path,
         "exists": path.exists(),
-        "href": f"/files/{_relative_label(path, root=root)}" if path.exists() else "",
+        "href": f"/files/{relative_path}" if path.exists() else "",
     }
 
 

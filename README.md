@@ -109,12 +109,14 @@ There is no public hosted demo — run it locally (below).
 make sync                      # install pinned deps from uv.lock (reproducible)
 index-inclusion-dashboard      # then open http://localhost:5001
 
-make rebuild                   # 10 步: re-run the full offline pipeline (events → CMA → figures → report)
+make rebuild                   # 真实数据 10 步 / 样本数据 8 步
 make verdicts                  # print the 7-hypothesis verdict table in the terminal
 make ci                        # lint + type-check + coverage gate + project health checks
 ```
 
-Dashboard modes: `/` (overview), `/?mode=brief` (3-min read), `/?mode=full` (everything), `/paper/<id>` (single-paper reader + source PDF).
+`make rebuild` selects one profile up front. With real events, prices and benchmarks present, it runs all ten steps. Otherwise it runs the eight sample-data steps, without HS300 RDD or cross-market asymmetry. Use `make rebuild PROFILE=sample` or `make rebuild PROFILE=real` to select a profile explicitly.
+
+Dashboard modes: `/` (overview), `/?mode=brief` (3-min read), `/?mode=full` (everything), `/paper/<id>` (single-paper reader with the source PDF when available).
 
 ---
 

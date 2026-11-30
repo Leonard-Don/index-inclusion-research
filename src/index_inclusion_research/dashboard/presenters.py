@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from index_inclusion_research.analysis.cross_market_asymmetry.hypotheses import (
+    HYPOTHESES,
+)
 from index_inclusion_research.dashboard.types import (
     AbstractPoint,
     DisplayTable,
@@ -57,6 +60,7 @@ def available_hashes_for_mode(mode: ModeName) -> list[str]:
         hashes.extend(["#framework", "#supplement", "#paper_audit"])
     if mode == "full":
         hashes.append("#robustness")
+        hashes.extend(f"#hypothesis-{hypothesis.hid}" for hypothesis in HYPOTHESES)
     hashes.extend(
         [
             "#price_pressure_track",

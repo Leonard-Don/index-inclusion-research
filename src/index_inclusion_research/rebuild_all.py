@@ -30,11 +30,13 @@ import argparse
 import logging
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 from index_inclusion_research import paths
+from index_inclusion_research.workflow_profiles import add_profile_argument
 
 ROOT = paths.project_root()
 
@@ -54,7 +56,7 @@ DEFAULT_STEPS: tuple[PipelineStep, ...] = (
     PipelineStep(
         slug="build-event-sample",
         callable_path="index_inclusion_research.build_event_sample:main",
-        description="Clean events.csv → data/processed/real_events_clean.csv",
+        description="Clean index inclusion events",
     ),
     PipelineStep(
         slug="build-price-panel",
@@ -69,12 +71,6 @@ DEFAULT_STEPS: tuple[PipelineStep, ...] = (
     PipelineStep(
         slug="build-matched-panel",
         callable_path="index_inclusion_research.build_price_panel:main",
-        argv=(
-            "--events",
-            "data/processed/real_matched_events.csv",
-            "--output",
-            "data/processed/real_matched_event_panel.csv",
-        ),
         description="Build event-window panel for matched events",
     ),
     PipelineStep(
@@ -109,6 +105,32 @@ DEFAULT_STEPS: tuple[PipelineStep, ...] = (
     ),
 )
 
+_REAL_ONLY_STEPS = frozenset({"hs300-rdd", "cma"})
+_REAL_RAW_INPUTS = tuple(Path("data/raw") / f"real_{name}.csv" for name in ("events", "prices", "benchmarks"))
+
+
+def plan_rebuild(profile: str, *, root: Path = ROOT) -> tuple[str, tuple[PipelineStep, ...]]:
+    if profile == "auto":
+        profile = "real" if all((root / path).is_file() for path in _REAL_RAW_INPUTS) else "sample"
+    prefix = "real_" if profile == "real" else ""
+    steps: list[PipelineStep] = []
+    for step in DEFAULT_STEPS:
+        if step.slug in _REAL_ONLY_STEPS:
+            if profile == "real":
+                steps.append(step)
+            continue
+        step_args: tuple[str, ...] = ("--profile", profile)
+        if step.slug == "build-matched-panel":
+            processed = root / "data" / "processed"
+            step_args += (
+                "--events", str(processed / f"{prefix}matched_events.csv"),
+                "--output", str(processed / f"{prefix}matched_event_panel.csv"),
+            )
+        if profile == "sample" and step.slug == "make-figures-tables":
+            step_args += ("--figures-dir", str(root / "results" / "sample_figures"))
+        steps.append(replace(step, argv=step_args))
+    return profile, tuple(steps)
+
 
 def _resolve_callable(path: str) -> Callable[[Sequence[str] | None], int | None]:
     """Resolve ``module:attr`` lazily so import cost is per-step."""
@@ -131,7 +153,7 @@ def run_step(
 
 
 def run_pipeline(
-    steps: Sequence[PipelineStep] = DEFAULT_STEPS,
+    steps: Sequence[PipelineStep] | None = None,
     *,
     callable_resolver: Callable[[str], Callable] = _resolve_callable,
     on_event: Callable[[str, str, int | None, float | None], None] | None = None,
@@ -142,6 +164,8 @@ def run_pipeline(
     where phase is ``"start"`` / ``"finish"`` / ``"error"``. Tests use this
     to assert sequencing without parsing stdout.
     """
+    if steps is None:
+        _, steps = plan_rebuild("auto")
     for step in steps:
         if on_event:
             on_event(step.slug, "start", None, None)
@@ -203,6 +227,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "→ figures → research report."
         )
     )
+    add_profile_argument(parser)
     parser.add_argument(
         "--list",
         action="store_true",
@@ -238,9 +263,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
+    profile, plan = plan_rebuild(args.profile)
+    requested = set(args.only or ()) | ({args.start_from} if args.start_from else set())
+    if not args.list and profile == "sample" and requested & _REAL_ONLY_STEPS:
+        print("[rebuild-all] RDD and CMA require --profile real.")
+        return 1
     try:
         steps = filter_steps(
-            DEFAULT_STEPS,
+            DEFAULT_STEPS if args.list else plan,
             only=args.only,
             start_from=args.start_from,
             skip=args.skip,
@@ -249,11 +279,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"[rebuild-all] {exc}")
         return 1
 
-    if args.list or args.dry_run:
+    if args.list:
+        for step in steps:
+            scope = " (real only)" if step.slug in _REAL_ONLY_STEPS else ""
+            print(f"  - {step.slug}{scope}: {step.description}")
+        return 0
+
+    if args.dry_run:
         if not steps:
             print("[rebuild-all] no steps selected.")
             return 0
-        print(f"[rebuild-all] planned: {len(steps)} step(s)")
+        print(f"[rebuild-all] planned: {len(steps)} step(s), profile: {profile}")
         for step in steps:
             argv_text = (" " + " ".join(step.argv)) if step.argv else ""
             print(f"  - {step.slug}: {step.callable_path}{argv_text}")
@@ -264,7 +300,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not steps:
         print("[rebuild-all] no steps selected after filters.")
         return 0
-    print(f"[rebuild-all] running {len(steps)} step(s) in order:")
+    if profile == "real" and any(step.slug == "build-price-panel" for step in steps):
+        missing = [str(path) for path in _REAL_RAW_INPUTS if not (ROOT / path).is_file()]
+        if missing:
+            print(f"[rebuild-all] Missing real inputs: {', '.join(missing)}. Run index-inclusion-download-real-data.")
+            return 1
+    print(f"[rebuild-all] running {len(steps)} step(s) in order (profile: {profile}):")
+    if profile == "sample":
+        print("[rebuild-all] HS300 RDD and CMA require real data and are skipped.")
     return run_pipeline(steps)
 
 

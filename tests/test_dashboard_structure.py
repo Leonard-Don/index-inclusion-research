@@ -903,7 +903,8 @@ def test_paper_route_now_renders_brief_before_pdf() -> None:
     assert "论文信息与项目解读" in html
     assert "首页总览" in html
     assert "返回文献框架" in html
-    assert "查看原文 PDF" in html
+    assert "查看原文 PDF" not in html
+    assert "PDF 入口" not in html
     assert "识别对象" in html
     assert "挑战的假设" in html
     assert "争论推进" in html
@@ -936,7 +937,7 @@ def test_paper_route_now_renders_brief_before_pdf() -> None:
     assert "文献页面" not in html
 
     pdf_response = client.get("/paper/harris_gurel_1986/pdf")
-    assert pdf_response.status_code == 200
+    assert pdf_response.status_code == 404
 
 
 def test_paper_static_assets_are_served() -> None:
