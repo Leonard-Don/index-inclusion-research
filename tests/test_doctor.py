@@ -778,10 +778,10 @@ def test_check_pap_deviation_no_flips_warns_on_drift(tmp_path: Path) -> None:
     assert any("H2" in detail for detail in result.details)
 
 
-def test_check_pap_deviation_no_flips_regenerates_via_pap_diff(
+def test_check_pap_deviation_no_flips_computes_missing_report_without_writing(
     tmp_path: Path,
 ) -> None:
-    """If the report CSV is missing, doctor should call pap_diff in-process."""
+    """A missing report must not cause doctor to create a fresher input."""
     snapshots_dir = tmp_path / "snapshots"
     snapshots_dir.mkdir()
     baseline = snapshots_dir / "pre-registration-2026-05-03.csv"
@@ -823,7 +823,7 @@ def test_check_pap_deviation_no_flips_regenerates_via_pap_diff(
         verdicts_csv_path=current,
         snapshots_dir=snapshots_dir,
     )
-    assert report.exists(), "doctor should have regenerated the deviation report"
+    assert not report.exists()
     assert result.status == "pass"
 
 
