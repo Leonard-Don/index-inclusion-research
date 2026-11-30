@@ -10,6 +10,7 @@ from index_inclusion_research.rebuild_all import (
     PipelineStep,
     filter_steps,
     main,
+    plan_rebuild,
     run_pipeline,
 )
 
@@ -206,8 +207,38 @@ def test_main_list_mode_does_not_execute(capsys) -> None:
     assert "cma" in out
 
 
+def test_rebuild_selects_one_profile_from_raw_inputs(tmp_path: Path) -> None:
+    raw = tmp_path / "data" / "raw"
+    raw.mkdir(parents=True)
+    for name in ("events", "benchmarks"):
+        (raw / f"real_{name}.csv").touch()
+
+    profile, steps = plan_rebuild("auto", root=tmp_path)
+    assert profile == "sample"
+    assert len(steps) == 8
+    assert all(step.argv[:2] == ("--profile", "sample") for step in steps)
+    matched = next(step for step in steps if step.slug == "build-matched-panel")
+    assert Path(matched.argv[-1]).name == "matched_event_panel.csv"
+
+    (raw / "real_prices.csv").touch()
+    profile, steps = plan_rebuild("auto", root=tmp_path)
+    assert profile == "real"
+    assert len(steps) == 10
+    assert all(step.argv[:2] == ("--profile", "real") for step in steps if step.argv)
+    matched = next(step for step in steps if step.slug == "build-matched-panel")
+    assert Path(matched.argv[-1]).name == "real_matched_event_panel.csv"
+
+
+def test_real_rebuild_rejects_missing_raw_inputs_before_running(tmp_path, monkeypatch, capsys) -> None:
+    from index_inclusion_research import rebuild_all
+
+    monkeypatch.setattr(rebuild_all, "ROOT", tmp_path)
+    assert main(["--profile", "real"]) == 1
+    assert "Missing real inputs:" in capsys.readouterr().out
+
+
 def test_main_dry_run_does_not_execute(capsys) -> None:
-    rc = main(["--dry-run", "--only", "cma"])
+    rc = main(["--profile", "real", "--dry-run", "--only", "cma"])
     assert rc == 0
     out = capsys.readouterr().out
     assert "cma" in out

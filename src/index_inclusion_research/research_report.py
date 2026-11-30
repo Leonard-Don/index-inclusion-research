@@ -149,7 +149,7 @@ def _profile_paths(profile: str, *, root: Path = ROOT) -> dict[str, str]:
         "regression_coefficients": str(root / "results" / "regressions" / "regression_coefficients.csv"),
         "output": str(root / "results" / "tables" / "research_summary.md"),
         "results_manifest": str(root / "results" / "tables" / "results_manifest.csv"),
-        "rdd_output_dir": str(root / "results" / "literature" / "hs300_rdd"),
+        "rdd_output_dir": str(root / "results" / "tables" / "hs300_rdd"),
     }
 
 

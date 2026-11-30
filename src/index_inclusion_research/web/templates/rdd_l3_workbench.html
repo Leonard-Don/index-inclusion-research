@@ -95,7 +95,7 @@
           {% for check in preflight_result.preflight.checks %}
           <article class="rdd-check-card" data-status="{{ check.status }}">
             <strong>{{ check.status_label }} · {{ check.label }}</strong>
-            <p>{{ check.copy }}</p>
+            <p>{{ check["copy"] }}</p>
             {% if check.next_step %}<code>{{ check.next_step }}</code>{% endif %}
           </article>
           {% endfor %}
@@ -144,7 +144,7 @@
           <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
             <div class="table-label">已写入 · 复核路径</div>
             <a href="{{ path.href }}">{{ path.label }}</a>
-            <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+            <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
           </article>
           {% endfor %}
           {% if import_result.refresh %}
@@ -152,7 +152,7 @@
           <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
             <div class="table-label">刷新清单 · 复核路径</div>
             <a href="{{ path.href }}">{{ path.label }}</a>
-            <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+            <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
           </article>
           {% endfor %}
           {% endif %}
@@ -184,7 +184,7 @@
             <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
               <div class="table-label">复核路径</div>
               {% if path.href %}<a href="{{ path.href }}">{{ path.label }}</a>{% else %}<span>{{ path.label }}</span>{% endif %}
-              <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+              <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
             </article>
             {% endfor %}
           </div>
@@ -211,7 +211,7 @@
           <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
             <div class="table-label">已刷新</div>
             <a href="{{ path.href }}">{{ path.label }}</a>
-            <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+            <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
           </article>
           {% endfor %}
         </div>
@@ -263,7 +263,7 @@
           <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
             <div class="table-label">复核路径</div>
             {% if path.href %}<a href="{{ path.href }}">{{ path.label }}</a>{% else %}<span>{{ path.label }}</span>{% endif %}
-            <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+            <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
           </article>
           {% endfor %}
         </div>
@@ -285,7 +285,7 @@
           <article class="evidence-path-card" data-exists="{{ '1' if path.exists else '0' }}">
             <div class="table-label">已刷新</div>
             {% if path.href %}<a href="{{ path.href }}">{{ path.label }}</a>{% else %}<span>{{ path.label }}</span>{% endif %}
-            <button type="button" class="copy-path-button" data-copy-text="{{ path.label }}">复制路径</button>
+            <button type="button" class="copy-path-button" data-copy-text="{{ path.path }}">复制路径</button>
           </article>
           {% endfor %}
         </div>

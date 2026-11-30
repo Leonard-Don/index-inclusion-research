@@ -353,21 +353,15 @@ def check_pending_data_verdicts(
     )
 
 
-def _ensure_pap_deviation_report(
+def _load_pap_deviation_report(
     *,
     report_path: Path,
     verdicts_csv_path: Path,
     snapshots_dir: Path,
-) -> Path | None:
-    """Regenerate ``pap_deviation_report.csv`` in-process if it's missing.
-
-    Imports :mod:`index_inclusion_research.pap_diff` lazily so doctor
-    stays cheap when the PAP audit has already been run. Returns the
-    path on success, or ``None`` if regeneration was impossible (no
-    baseline / no current verdicts).
-    """
+) -> pd.DataFrame | None:
+    """Read the saved PAP report or compute it in memory from the baseline."""
     if report_path.exists():
-        return report_path
+        return pd.read_csv(report_path, keep_default_na=False)
 
     from index_inclusion_research import pap_diff
 
@@ -379,10 +373,7 @@ def _ensure_pap_deviation_report(
 
     baseline = pap_diff._read_csv(baseline_path)
     current = pap_diff._read_csv(verdicts_csv_path)
-    report = pap_diff.build_pap_diff(baseline, current)
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report.to_csv(report_path, index=False)
-    return report_path
+    return pap_diff.build_pap_diff(baseline, current)
 
 
 def _flip_documented(hid: str, analysis_params_path: Path) -> bool:
@@ -430,8 +421,8 @@ def check_pap_deviation_no_flips(
 ) -> CheckResult:
     """Surface verdict drift: warn on tightened/weakened, fail on flipped.
 
-    Reads ``results/real_tables/pap_deviation_report.csv`` (regenerating
-    it in-process via :mod:`pap_diff` if missing). Compares every
+    Reads ``results/real_tables/pap_deviation_report.csv`` (computing
+    it in memory via :mod:`pap_diff` if missing). Compares every
     hypothesis row's ``classification`` against the frozen verdict baseline
     snapshot so any verdict that flipped since the baseline shows up.
 
@@ -447,32 +438,31 @@ def check_pap_deviation_no_flips(
     name = "pap_deviation_no_flips"
     if analysis_params_path is None:
         analysis_params_path = ROOT / "docs" / "analysis_parameters.md"
-    resolved = _ensure_pap_deviation_report(
-        report_path=report_path,
-        verdicts_csv_path=verdicts_csv_path,
-        snapshots_dir=snapshots_dir,
-    )
-    if resolved is None or not resolved.exists():
-        return CheckResult(
-            name=name,
-            status="warn",
-            message=(
-                f"Verdict baseline deviation report not found and could not regenerate: "
-                f"{_relative_label(report_path)}"
-            ),
-            fix=(
-                "Confirm snapshots/pre-registration-*.csv exists and run "
-                "`index-inclusion-pap-diff`."
-            ),
-        )
     try:
-        df = pd.read_csv(resolved, keep_default_na=False)
+        df = _load_pap_deviation_report(
+            report_path=report_path,
+            verdicts_csv_path=verdicts_csv_path,
+            snapshots_dir=snapshots_dir,
+        )
     except (OSError, ValueError) as exc:
         return CheckResult(
             name=name,
             status="warn",
             message=f"Verdict baseline deviation report unreadable: {exc}",
             fix="Regenerate with `index-inclusion-pap-diff`.",
+        )
+    if df is None:
+        return CheckResult(
+            name=name,
+            status="warn",
+            message=(
+                f"Verdict baseline deviation report not found and could not be computed: "
+                f"{_relative_label(report_path)}"
+            ),
+            fix=(
+                "Confirm snapshots/pre-registration-*.csv exists and run "
+                "`index-inclusion-pap-diff`."
+            ),
         )
     if "classification" not in df.columns:
         return CheckResult(
@@ -485,7 +475,7 @@ def check_pap_deviation_no_flips(
         return CheckResult(
             name=name,
             status="warn",
-            message=f"{_relative_label(resolved)} is empty.",
+            message=f"{_relative_label(report_path)} is empty.",
             fix="Regenerate with `index-inclusion-pap-diff`.",
         )
 

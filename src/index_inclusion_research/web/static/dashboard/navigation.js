@@ -20,13 +20,17 @@ export function createNavigationController(ctx, surface) {
   let pendingHashTimer = null;
   let waypointScrollFrame = null;
 
+  function sectionHash(hash) {
+    const target = hash.startsWith("#hypothesis-") ? document.getElementById(hash.slice(1)) : null;
+    return target ? "#cross_market_asymmetry" : ctx.aliasMap.get(hash) || hash;
+  }
+
   function currentHash() {
     return liveHash || window.location.hash || "#overview";
   }
 
   function currentSectionHash() {
-    const hash = currentHash();
-    return ctx.aliasMap.get(hash) || hash;
+    return sectionHash(currentHash());
   }
 
   function updateReadingProgress() {
@@ -64,7 +68,7 @@ export function createNavigationController(ctx, surface) {
     updateWaypointDockUi(
       ctx,
       waypoints,
-      currentWaypointForHash(waypoints, currentHash()),
+      currentWaypointForHash(waypoints, currentSectionHash()),
       window.scrollY,
     );
   }
@@ -169,7 +173,7 @@ export function createNavigationController(ctx, surface) {
 
     ctx.sectionLinks.forEach((link) => {
       const linkHash = link.getAttribute("href");
-      const normalizedSectionHash = ctx.aliasMap.get(hash) || hash;
+      const normalizedSectionHash = sectionHash(hash);
       const active = linkHash === normalizedSectionHash;
       link.classList.toggle("active", active);
       if (active) {

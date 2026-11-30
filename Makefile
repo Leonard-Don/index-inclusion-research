@@ -36,7 +36,7 @@ serve: ## Start the dashboard on localhost:5001
 	index-inclusion-dashboard
 
 rebuild: ## Run the full pipeline (events → CMA → figures → research report)
-	index-inclusion-rebuild-all
+	index-inclusion-rebuild-all --profile "$(or $(PROFILE),auto)"
 
 verdicts: ## Print the current 7-hypothesis verdict picture
 	index-inclusion-verdict-summary

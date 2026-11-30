@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from flask import Flask, request
+from werkzeug.exceptions import NotFound
 
 from index_inclusion_research.dashboard import routes as dashboard_routes
 from index_inclusion_research.dashboard.types import RefreshStatusPayload
@@ -245,7 +246,7 @@ def test_serve_result_file_returns_file_content(tmp_path: Path) -> None:
     assert response.get_data(as_text=True) == "hello"
 
 
-def test_serve_library_pdf_returns_placeholder_for_known_missing_attachment(tmp_path: Path) -> None:
+def test_serve_library_pdf_requires_an_existing_attachment(tmp_path: Path) -> None:
     app = Flask(__name__)
     paper = LiteraturePaper(
         paper_id="missing-paper",
@@ -264,6 +265,12 @@ def test_serve_library_pdf_returns_placeholder_for_known_missing_attachment(tmp_
         pdf_path=tmp_path / "missing.pdf",
     )
 
+    with app.test_request_context("/paper/missing-paper/pdf"), pytest.raises(NotFound):
+        dashboard_routes.serve_library_pdf(
+            "missing-paper", get_literature_paper=lambda _: paper,
+        )
+
+    paper.pdf_path.write_bytes(b"%PDF-1.4\nfixture")
     with app.test_request_context("/paper/missing-paper/pdf"):
         response = dashboard_routes.serve_library_pdf(
             "missing-paper",
@@ -273,4 +280,4 @@ def test_serve_library_pdf_returns_placeholder_for_known_missing_attachment(tmp_
     assert response.status_code == 200
     assert response.mimetype == "application/pdf"
     response.direct_passthrough = False
-    assert response.get_data().startswith(b"%PDF-1.4")
+    assert response.get_data() == b"%PDF-1.4\nfixture"

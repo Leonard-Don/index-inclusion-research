@@ -2,12 +2,41 @@
 
 from __future__ import annotations
 
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from index_inclusion_research import paths
 
 ROOT = paths.project_root()
+
+
+def _is_clean_checkout(*files: Path, root: Path = ROOT) -> bool:
+    """Checkout mtimes do not indicate when committed artifacts were generated."""
+    if not all(path.is_relative_to(root) for path in files):
+        return False
+    relative_paths = [str(path.relative_to(root)) for path in files]
+    try:
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", "--", *relative_paths],
+            cwd=root,
+            capture_output=True,
+            check=False,
+            timeout=5,
+        )
+        if tracked.returncode != 0:
+            return False
+        return subprocess.run(
+            ["git", "diff", "--quiet", "HEAD", "--", *relative_paths],
+            cwd=root,
+            capture_output=True,
+            check=False,
+            timeout=5,
+        ).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 DEFAULT_VERDICTS_CSV = ROOT / "results" / "real_tables" / "cma_hypothesis_verdicts.csv"
 DEFAULT_RESULTS_DIR = ROOT / "results" / "real_tables"
 DEFAULT_RDD_STATUS_DIR = ROOT / "results" / "literature" / "hs300_rdd"

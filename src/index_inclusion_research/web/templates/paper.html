@@ -263,13 +263,13 @@
         {% for label, html_table in current.rendered_tables %}
         <div class="table-card {% if loop.first %}primary{% endif %}">
           <h3>{{ label }}</h3>
-          <div class="table-conclusion">本表结论：优先核对论文定位、识别对象与项目用途；更多原文细节通过 PDF 复核。</div>
+          <div class="table-conclusion">优先核对论文定位、识别对象与项目用途。</div>
           <div class="table-wrap">{{ html_table|safe }}</div>
           <div class="table-scroll-note" data-table-scroll-note hidden>可左右滚动，首列已固定</div>
         </div>
         {% endfor %}
       </div>
-      <div class="note">如需核对原文细节，可经由上方 PDF 入口查阅；本页侧重阐述该文献在争论链条中的站位及其对本项目的价值。</div>
+      <div class="note">{% if current.primary_actions %}可通过上方 PDF 入口核对原文细节。{% endif %}本页侧重阐述该文献在争论链条中的站位及其对本项目的价值。</div>
     </section>
     <a class="back-to-top" href="#main-content" aria-label="返回页面顶部">返回顶部</a>
   </main>

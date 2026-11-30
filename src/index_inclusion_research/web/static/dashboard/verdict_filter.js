@@ -18,6 +18,11 @@ const FILTER_NAV_SELECTOR = ".cma-verdict-filter";
 const VERDICT_GRID_SELECTOR = ".cma-verdict-grid";
 const TRACK_CARD_SELECTOR = ".cma-track-card";
 const ACTIVE_CLASS = "is-active";
+const FILTER_FIELDS = [
+  ["data-filter", "data-verdict"],
+  ["data-filter-tier", "data-evidence-tier"],
+  ["data-filter-track", "data-track"],
+];
 
 export function createVerdictFilterController(options = {}) {
   const doc = options.doc ?? (typeof document === "undefined" ? null : document);
@@ -30,6 +35,28 @@ export function createVerdictFilterController(options = {}) {
     // track filter via track summary cards (toggle-on-click)
     const trackCards = doc.querySelectorAll(TRACK_CARD_SELECTOR);
     trackCards.forEach(setupTrackCard);
+    doc.querySelectorAll("[data-verdict-reset]").forEach((button) => {
+      button.addEventListener("click", () => {
+        trackCards.forEach((card) => {
+          if (card.classList.contains(ACTIVE_CLASS)) card.click();
+        });
+        const allChips = Array.from(navs, (nav) =>
+          nav.querySelector('[data-filter="all"], [data-filter-tier="all"]'),
+        ).filter(Boolean);
+        allChips.forEach((chip) => chip.click());
+        allChips[0]?.focus();
+      });
+    });
+  }
+
+  function updateEmptyState(grid) {
+    const empty = grid.parentElement?.querySelector("[data-verdict-empty]");
+    if (!empty) return;
+    empty.hidden = Array.from(grid.querySelectorAll(".cma-verdict-card")).some((card) =>
+      FILTER_FIELDS.every(([filter, field]) =>
+        !grid.hasAttribute(filter) || grid.getAttribute(filter) === card.getAttribute(field),
+      ),
+    );
   }
 
   function setupNav(nav) {
@@ -71,6 +98,7 @@ export function createVerdictFilterController(options = {}) {
     } else {
       grid.setAttribute(filterAttribute, filter);
     }
+    updateEmptyState(grid);
   }
 
   function setupTrackCard(card) {
@@ -103,6 +131,7 @@ export function createVerdictFilterController(options = {}) {
         }
       });
     }
+    updateEmptyState(grid);
   }
 
   return { initialize, applyFilter, toggleTrackFilter };

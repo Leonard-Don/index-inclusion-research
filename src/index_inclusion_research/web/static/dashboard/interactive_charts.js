@@ -1009,8 +1009,12 @@ export function createInteractiveChartsController() {
   let visibilityHandler = null;
 
   function initialize() {
-    // do nothing if ECharts is not loaded
-    if (typeof echarts === 'undefined') return;
+    if (typeof echarts === 'undefined') {
+      document.querySelectorAll('.figure-feature > .echart-panel').forEach(panel => {
+        if (panel.nextElementSibling?.classList.contains('echart-fallback')) panel.hidden = true;
+      });
+      return;
+    }
 
     echarts.registerTheme('dashboard', DASHBOARD_THEME);
 

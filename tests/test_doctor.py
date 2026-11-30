@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
 import re
+import subprocess
 from pathlib import Path
 
 import pandas as pd
@@ -13,6 +15,7 @@ import pytest
 import index_inclusion_research.doctor as doctor_module
 from index_inclusion_research.doctor import (
     CheckResult,
+    _paper,
     check_chart_builders_register,
     check_citation_graph_artifact,
     check_cma_verdicts_forest_artifact,
@@ -42,6 +45,7 @@ from index_inclusion_research.doctor import (
     render_results_json,
     run_all_checks,
 )
+from index_inclusion_research.doctor._common import _is_clean_checkout
 
 # ── individual checks ────────────────────────────────────────────────
 
@@ -774,10 +778,10 @@ def test_check_pap_deviation_no_flips_warns_on_drift(tmp_path: Path) -> None:
     assert any("H2" in detail for detail in result.details)
 
 
-def test_check_pap_deviation_no_flips_regenerates_via_pap_diff(
+def test_check_pap_deviation_no_flips_computes_missing_report_without_writing(
     tmp_path: Path,
 ) -> None:
-    """If the report CSV is missing, doctor should call pap_diff in-process."""
+    """A missing report must not cause doctor to create a fresher input."""
     snapshots_dir = tmp_path / "snapshots"
     snapshots_dir.mkdir()
     baseline = snapshots_dir / "pre-registration-2026-05-03.csv"
@@ -819,7 +823,7 @@ def test_check_pap_deviation_no_flips_regenerates_via_pap_diff(
         verdicts_csv_path=current,
         snapshots_dir=snapshots_dir,
     )
-    assert report.exists(), "doctor should have regenerated the deviation report"
+    assert not report.exists()
     assert result.status == "pass"
 
 
@@ -903,8 +907,31 @@ def test_check_pap_snapshot_freshness_picks_newest_by_date(tmp_path: Path) -> No
 def _touch_with_mtime(path: Path, *, mtime: float) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(b"")
-    import os
     os.utime(path, (mtime, mtime))
+
+
+def test_checkout_timestamp_order_does_not_establish_artifact_freshness(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    csv, png = tmp_path / "source.csv", tmp_path / "figure.png"
+    csv.write_text("original\n")
+    png.write_bytes(b"fixture")
+    git("init", "--quiet")
+    git("add", "--", csv.name, png.name)
+    git("-c", "user.name=Test", "-c", "user.email=test@example.test", "commit", "-m", "Fixture")
+    os.utime(png, (1_700_000_100, 1_700_000_100))
+    os.utime(csv, (1_700_000_200, 1_700_000_200))
+    assert _is_clean_checkout(png, csv, root=tmp_path)
+    monkeypatch.setattr(_paper, "_is_clean_checkout", lambda *paths: _is_clean_checkout(*paths, root=tmp_path))
+    optional_csv = tmp_path / "local_optional.csv"
+    _touch_with_mtime(optional_csv, mtime=1_700_000_300.0)
+    assert _paper._newer_local_inputs(png, csv, optional_csv) == [optional_csv]
+    csv.write_text("changed\n")
+    assert _paper._newer_local_inputs(png, csv, optional_csv) == [csv, optional_csv]
 
 
 def test_check_hs300_rdd_forest_artifact_passes_when_fresh(tmp_path: Path) -> None:
@@ -1067,7 +1094,7 @@ def test_check_public_summary_freshness_passes_when_fresh(tmp_path: Path) -> Non
         rdd_csv_path=rdd,
     )
     assert result.status == "pass"
-    assert "fresher" in result.message
+    assert "No newer local inputs" in result.message
 
 
 def test_check_public_summary_freshness_warns_when_stale(tmp_path: Path) -> None:
@@ -1114,7 +1141,7 @@ def test_check_paper_skeleton_freshness_allows_missing_generated_file_in_ci(
     )
 
     assert result.status == "pass"
-    assert "generated/gitignored" in result.message
+    assert "missing in CI" in result.message
 
 
 # ── orchestration ────────────────────────────────────────────────────

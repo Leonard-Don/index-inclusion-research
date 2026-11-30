@@ -393,6 +393,10 @@
   </article>
   {% endfor %}
 </div>
+<div class="surface-empty" data-verdict-empty hidden>
+  <span role="status">0 项符合当前筛选</span>
+  <button type="button" class="cma-verdict-filter-chip" data-verdict-reset>清除筛选</button>
+</div>
 {% endif %}
 {%- endmacro %}
 
@@ -792,12 +796,11 @@
         <div class="echart-panel">
           <div data-echart="{{ lead_figure.echart_id }}" class="echart-container echart-container-wide"></div>
         </div>
-        {% else %}
-        <div class="figure-media-shell figure-media-shell-feature">
+        {% endif %}
+        <div class="figure-media-shell figure-media-shell-feature{% if lead_figure.echart_id %} echart-fallback{% endif %}">
           <div class="figure-media-badge">{{ lead_figure.label or '主图预览' }}</div>
           <img src="{{ url_for('serve_result_file', subpath=lead_figure.path) }}" alt="{{ lead_figure.caption }}" {% if lead_figure.width and lead_figure.height %}width="{{ lead_figure.width }}" height="{{ lead_figure.height }}"{% endif %} loading="lazy" decoding="async">
         </div>
-        {% endif %}
         <div class="figure-copy-panel figure-copy-panel-feature">
           <div class="figure-copy-block">
             <div class="figure-copy-kicker">一句话结论</div>

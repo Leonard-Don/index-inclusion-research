@@ -2429,7 +2429,7 @@
       #tracks > .section-head + .track .figure-feature {
         border-radius: 18px;
       }
-      #tracks > .section-head + .track .figure-media-shell-feature {
+      #tracks > .section-head + .track .figure-media-shell-feature:not([hidden]) {
         display: grid;
         place-items: center;
         padding: 12px 12px 0;
@@ -2615,6 +2615,14 @@
       font-size: 15px;
       line-height: 1.7;
       background: rgba(255,255,255,0.42);
+    }
+    [data-verdict-empty][hidden] {
+      display: none;
+    }
+    [data-verdict-empty] {
+      min-height: auto;
+      gap: 8px;
+      padding: 20px;
     }
     .thumb-grid {
       display: grid;
@@ -2843,9 +2851,14 @@
       min-width: 0;
     }
     .cma-verdict-card {
+      scroll-margin-top: 128px;
       display: grid;
       gap: 12px;
       align-content: start;
+    }
+    .cma-verdict-card:target {
+      outline: 2px solid var(--accent, #0f5c6e);
+      outline-offset: -2px;
     }
     .cma-verdict-card[data-evidence-tier="core"] {
       box-shadow:

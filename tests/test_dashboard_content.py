@@ -123,13 +123,7 @@ def test_load_paper_detail_result_builds_navigation_and_actions() -> None:
         "track",
         "stance",
     ]
-    assert result["primary_actions"] == [
-        {
-            "label": "查看原文 PDF",
-            "href": "/paper/harris_gurel_1986/pdf",
-            "target": "_blank",
-        }
-    ]
+    assert result["primary_actions"] == []
     assert "·" in result["subtitle"]
     assert result["hero_aside_title"]
     assert any(item["label"] == "研究主线" for item in result["hero_meta_items"])
