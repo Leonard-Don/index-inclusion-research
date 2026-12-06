@@ -1,4 +1,4 @@
-.PHONY: setup sync lock test lint typecheck quality coverage-gate ci serve coverage clean help rebuild verdicts doctor doctor-strict paper paper-audit pre-commit-install pre-commit-run
+.PHONY: setup sync lock test lint typecheck quality coverage-gate ci serve coverage clean help rebuild rebuild-sample verdicts doctor doctor-strict paper paper-audit pre-commit-install pre-commit-run
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -35,8 +35,11 @@ ci: lint typecheck coverage-gate doctor-strict ## Run the CI-equivalent non-brow
 serve: ## Start the dashboard on localhost:5001
 	index-inclusion-dashboard
 
-rebuild: ## Run the full pipeline (events → CMA → figures → research report)
-	index-inclusion-rebuild-all --profile "$(or $(PROFILE),auto)"
+rebuild: ## Rebuild real-data research artifacts
+	index-inclusion-rebuild-all --profile "$(or $(PROFILE),real)"
+
+rebuild-sample: ## Rebuild demonstration artifacts from sample data
+	index-inclusion-rebuild-all --profile sample
 
 verdicts: ## Print the current 7-hypothesis verdict picture
 	index-inclusion-verdict-summary

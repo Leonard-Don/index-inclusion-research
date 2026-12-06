@@ -20,43 +20,19 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_default_steps_count_matches_readme_pipeline_claim() -> None:
-    """README and CLI reference both advertise the rebuild step count.
-
-    Why: README.md (line 39, 176) and docs/cli_reference.md (line 11) literally
-    claim '10 步' for ``make rebuild``; if DEFAULT_STEPS grows or shrinks the
-    docs must move with it or readers will pip-install and see a different
-    number than the README promises.
-
-    The '10 步' claim must additionally appear next to a ``rebuild`` token so
-    that unrelated narrative counts (e.g. '建议按这 4 步看' on README line 46
-    or '流水线 5 步' on cli_reference.md line 52) cannot satisfy the guard
-    when DEFAULT_STEPS happens to land on those values.
-    """
+    """Both READMEs advertise the actual rebuild step count."""
     expected_count = len(DEFAULT_STEPS)
-    expected_phrase = f"{expected_count} 步"
     # (?<!\d)..(?!\d) prevents the count from being matched inside '210 步'
     # or '109 步'; '.{0,40}rebuild|rebuild.{0,40}' anchors to the rebuild
     # context so an unrelated '5 步' navigation tip cannot stand in.
     rebuild_count_pattern = re.compile(
-        rf"(?:rebuild[^\n]{{0,40}}(?<!\d){expected_count}(?!\d) 步"
-        rf"|(?<!\d){expected_count}(?!\d) 步[^\n]{{0,40}}rebuild)"
+        rf"(?:rebuild[^\n]{{0,40}}(?<!\d){expected_count}(?!\d) (?:步|steps)"
+        rf"|(?<!\d){expected_count}(?!\d) (?:步|steps)[^\n]{{0,40}}rebuild)"
     )
 
-    readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
-    cli_reference = (REPO_ROOT / "docs" / "cli_reference.md").read_text(encoding="utf-8")
-
-    assert (
-        rebuild_count_pattern.search(readme) is not None
-    ), (
-        f"README.md must advertise '{expected_phrase}' adjacent to a 'rebuild' "
-        f"token to match len(DEFAULT_STEPS)={expected_count}"
-    )
-    assert (
-        rebuild_count_pattern.search(cli_reference) is not None
-    ), (
-        f"docs/cli_reference.md must advertise '{expected_phrase}' adjacent to a "
-        f"'rebuild' token to match len(DEFAULT_STEPS)={expected_count}"
-    )
+    for path in ("README.md", "README.zh-CN.md", "docs/cli_reference.md"):
+        readme = (REPO_ROOT / path).read_text(encoding="utf-8")
+        assert rebuild_count_pattern.search(readme), f"{path} must advertise {expected_count} rebuild steps"
 
 
 def test_readme_pipeline_badge_matches_default_steps_count(
@@ -231,21 +207,15 @@ def test_sample_profile_allows_skipping_real_only_steps(capsys) -> None:
     assert "planned: 8 step(s)" in capsys.readouterr().out
 
 
-def test_rebuild_selects_one_profile_from_raw_inputs(tmp_path: Path) -> None:
-    raw = tmp_path / "data" / "raw"
-    raw.mkdir(parents=True)
-    for name in ("events", "benchmarks"):
-        (raw / f"real_{name}.csv").touch()
-
-    profile, steps = plan_rebuild("auto", root=tmp_path)
+def test_rebuild_uses_explicit_profile(tmp_path: Path) -> None:
+    profile, steps = plan_rebuild("sample", root=tmp_path)
     assert profile == "sample"
     assert len(steps) == 8
     assert all(step.argv[:2] == ("--profile", "sample") for step in steps)
     matched = next(step for step in steps if step.slug == "build-matched-panel")
     assert Path(matched.argv[-1]).name == "matched_event_panel.csv"
 
-    (raw / "real_prices.csv").touch()
-    profile, steps = plan_rebuild("auto", root=tmp_path)
+    profile, steps = plan_rebuild("real", root=tmp_path)
     assert profile == "real"
     assert len(steps) == 10
     assert all(step.argv[:2] == ("--profile", "real") for step in steps if step.argv)
@@ -257,7 +227,7 @@ def test_real_rebuild_rejects_missing_raw_inputs_before_running(tmp_path, monkey
     from index_inclusion_research import rebuild_all
 
     monkeypatch.setattr(rebuild_all, "ROOT", tmp_path)
-    assert main(["--profile", "real"]) == 1
+    assert main([]) == 1
     assert "Missing real inputs:" in capsys.readouterr().out
 
 

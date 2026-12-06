@@ -8,7 +8,6 @@ zipped or moved to a separate writing repo without dangling pointers.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import shutil
@@ -19,6 +18,11 @@ from pathlib import Path
 import pandas as pd
 
 from index_inclusion_research import paths as project_paths
+from index_inclusion_research.rebuild_provenance import (
+    load_rebuild_manifests,
+    lookup_rebuild,
+    sha256_file,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -182,14 +186,6 @@ class CopyRecord:
     size_bytes: int
 
 
-def _sha256_of(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 def _copy_into_section(
     section: BundleSection, dest: Path, *, root: Path
 ) -> list[CopyRecord]:
@@ -224,7 +220,7 @@ def _copy_into_section(
                 section=section.name,
                 source=src,
                 target=target,
-                sha256=_sha256_of(target),
+                sha256=sha256_file(target),
                 size_bytes=target.stat().st_size,
             )
         )
@@ -762,15 +758,22 @@ def _build_manifest(
         except ValueError:
             return path.resolve().as_posix()
 
+    manifests = load_rebuild_manifests(root)
     artifacts: list[dict[str, object]] = []
+    matched_runs: set[str] = set()
     for record in records:
+        source = _rel_to_root(record.source)
+        rebuild = lookup_rebuild(manifests, source, record.sha256)
+        if rebuild is not None:
+            matched_runs.add(rebuild["run_id"])
         artifacts.append(
             {
                 "section": record.section,
-                "source": _rel_to_root(record.source),
+                "source": source,
                 "target": _rel_to_dest(record.target),
                 "sha256": record.sha256,
                 "size_bytes": record.size_bytes,
+                "rebuild": rebuild,
             }
         )
 
@@ -780,6 +783,7 @@ def _build_manifest(
         "artifact_count": len(artifacts),
         "regenerated": regenerated,
         "artifacts": artifacts,
+        "rebuild_runs": [manifest for manifest in manifests if manifest["run_id"] in matched_runs],
     }
 
 

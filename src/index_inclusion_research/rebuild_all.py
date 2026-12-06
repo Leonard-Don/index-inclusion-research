@@ -36,7 +36,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 from index_inclusion_research import paths
-from index_inclusion_research.workflow_profiles import add_profile_argument
+from index_inclusion_research.rebuild_provenance import RebuildManifest
 
 ROOT = paths.project_root()
 
@@ -110,8 +110,8 @@ _REAL_RAW_INPUTS = tuple(Path("data/raw") / f"real_{name}.csv" for name in ("eve
 
 
 def plan_rebuild(profile: str, *, root: Path = ROOT) -> tuple[str, tuple[PipelineStep, ...]]:
-    if profile == "auto":
-        profile = "real" if all((root / path).is_file() for path in _REAL_RAW_INPUTS) else "sample"
+    if profile not in {"real", "sample"}:
+        raise ValueError(f"Unknown rebuild profile: {profile}")
     prefix = "real_" if profile == "real" else ""
     steps: list[PipelineStep] = []
     for step in DEFAULT_STEPS:
@@ -165,7 +165,7 @@ def run_pipeline(
     to assert sequencing without parsing stdout.
     """
     if steps is None:
-        _, steps = plan_rebuild("auto")
+        _, steps = plan_rebuild("real")
     for step in steps:
         if on_event:
             on_event(step.slug, "start", None, None)
@@ -227,7 +227,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "→ figures → research report."
         )
     )
-    add_profile_argument(parser)
+    parser.add_argument("--profile", choices=("real", "sample"), default="real", help="Defaults to real.")
     parser.add_argument(
         "--list",
         action="store_true",
@@ -273,7 +273,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if unknown:
             parser.error(f"{option}: unknown step(s): {', '.join(unknown)}. Use --list to see available steps.")
 
-    profile, plan = plan_rebuild(args.profile)
+    profile, plan = plan_rebuild(args.profile, root=ROOT)
     requested = set(args.only or ()) | ({args.start_from} if args.start_from else set())
     if not args.list and profile == "sample" and requested & _REAL_ONLY_STEPS:
         print("[rebuild-all] RDD and CMA require --profile real.")
@@ -318,7 +318,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"[rebuild-all] running {len(steps)} step(s) in order (profile: {profile}):")
     if profile == "sample":
         print("[rebuild-all] HS300 RDD and CMA require real data and are skipped.")
-    return run_pipeline(steps)
+    manifest = RebuildManifest(ROOT, profile, [step.slug for step in steps])
+    code = run_pipeline(steps, on_event=manifest.on_event)
+    print(f"[rebuild-all] manifest: {manifest.finish(code).relative_to(ROOT)}")
+    return code
 
 
 if __name__ == "__main__":

@@ -339,8 +339,10 @@ def test_readme_generated_artifact_paths_resolve_to_committed_fixtures() -> None
         f"{sorted(expected_core_targets - targets)}"
     )
 
+    # This directory is created by a user's rebuild and has no committed sample.
+    generated_directories = {"results/rebuild_manifests/"}
     missing_targets = sorted(
-        target for target in targets if not (ROOT / target).exists()
+        target for target in targets - generated_directories if not (ROOT / target).exists()
     )
     assert missing_targets == [], (
         "README.md generated/data/screenshot artifact references must resolve "
