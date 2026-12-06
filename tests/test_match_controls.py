@@ -5,10 +5,62 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from index_inclusion_research import match_controls as cli
 from index_inclusion_research.pipeline import matching
 from index_inclusion_research.pipeline.matching import compute_covariate_balance
+
+
+def _matching_event(ticker: str, reference_date: str) -> pd.DataFrame:
+    return pd.DataFrame([
+        {
+            "event_id": "e1",
+            "market": "CN",
+            "ticker": ticker,
+            "announce_date": pd.Timestamp(reference_date),
+            "inclusion": True,
+        }
+    ])
+
+
+@pytest.mark.parametrize("reference_date", ["2024-01-06", "2024-01-08"])
+def test_matching_uses_only_rows_before_reference_date(reference_date):
+    events = _matching_event("T", reference_date)
+    prices = pd.DataFrame(
+        [
+            ("T", "2024-01-05", 100.0),
+            ("T", "2024-01-08", 900.0),
+            ("A", "2024-01-05", 100.0),
+            ("A", "2024-01-08", 500.0),
+            ("B", "2024-01-08", 900.0),
+        ],
+        columns=["ticker", "date", "mkt_cap"],
+    ).assign(market="CN", sector="Finance", ret=0.01)
+    prices["date"] = pd.to_datetime(prices["date"])
+
+    matched, diagnostics = matching.build_matched_sample(events, prices, num_controls=1)
+    balance = compute_covariate_balance(matched, prices)
+
+    assert matched.loc[matched["treatment_group"] == 0, "ticker"].tolist() == ["A"]
+    assert diagnostics["status"].tolist() == ["matched"]
+    cap_row = balance.loc[balance["covariate"] == "mkt_cap_log"].iloc[0]
+    assert cap_row["treated_mean"] == cap_row["control_mean"] == np.log(100.0)
+    return_row = balance.loc[balance["covariate"] == "pre_event_return"].iloc[0]
+    assert return_row["treated_mean"] == return_row["control_mean"] == pytest.approx(0.01)
+
+
+@pytest.mark.parametrize("missing_sector_ticker", ["CN_T1", "CN_C1"])
+def test_matching_with_missing_sector_keeps_candidate_and_records_relaxation(missing_sector_ticker):
+    events = _matching_event("CN_T1", "2024-01-25")
+    prices = _build_prices_for_balance(treated_caps=[1e9], control_caps=[1e9])
+    prices["sector"] = prices["sector"].astype("string")
+    prices.loc[prices["ticker"] == missing_sector_ticker, "sector"] = pd.NA
+
+    matched, diagnostics = matching.build_matched_sample(events, prices, sector_filter_mode="penalized")
+
+    assert matched.loc[matched["treatment_group"] == 0, "ticker"].tolist() == ["CN_C1"]
+    assert diagnostics["sector_relaxed"].tolist() == [True]
 
 
 def _build_prices_for_balance(

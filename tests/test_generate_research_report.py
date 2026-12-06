@@ -102,3 +102,11 @@ def test_build_report_text_includes_shared_identification_contract() -> None:
     assert "`L2`" in text
     assert "`公开重建样本`" in text
     assert "`公开重建候选样本文件`" in text
+
+
+def test_sample_report_identifies_demo_data_before_results() -> None:
+    empty = report_script.pd.DataFrame()
+
+    text = report_script.build_report_text(empty, empty, empty, profile="sample")
+
+    assert text.index("**样本模式**") < text.index("事件研究主结论")

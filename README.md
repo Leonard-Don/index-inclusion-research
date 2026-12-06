@@ -116,6 +116,8 @@ make ci                        # lint + type-check + coverage gate + project hea
 
 `make rebuild` selects one profile up front. With real events, prices and benchmarks present, it runs all ten steps. Otherwise it runs the eight sample-data steps, without HS300 RDD or cross-market asymmetry. Use `make rebuild PROFILE=sample` or `make rebuild PROFILE=real` to select a profile explicitly.
 
+Matched controls and their balance diagnostics use daily observations strictly before the configured reference date, which defaults to the announcement date. The committed research artifacts predate this matching correction and need a real-data rebuild to measure its impact.
+
 Dashboard modes: `/` (overview), `/?mode=brief` (3-min read), `/?mode=full` (everything), `/paper/<id>` (single-paper reader with the source PDF when available).
 
 ---
@@ -124,7 +126,7 @@ Dashboard modes: `/` (overview), `/?mode=brief` (3-min read), `/?mode=full` (eve
 
 The research is ~11k lines; the rest is the infrastructure that makes it reproducible and auditable end-to-end — built to the standard I'd want a research codebase held to.
 
-- **Deterministic, offline pipeline.** `index-inclusion-rebuild-all` recomputes every result from `data/` in ~3 min with no network calls; the frozen verdict baseline reproduces unchanged on re-run — a `pap-diff` drift audit confirms all 7 hypotheses stay put.
+- **Deterministic, offline pipeline.** `index-inclusion-rebuild-all` rebuilds the selected profile from local data with no network calls. `pap-diff` compares rebuilt verdicts with the frozen baseline across all 7 hypotheses.
 - **Automated quality gates.** A custom `doctor` framework runs 30 health checks (artifact freshness, schema contracts, chart registry, cross-document consistency) and a `paper-integrity` gate cross-checks that the README/paper numbers actually match the committed CSVs; `index-inclusion-paper-skeleton` regenerates the paper skeleton straight from the frozen artifacts. `make ci` is green.
 - **Tested.** ~1,190 unit + integration tests (event study, matching + covariate balance, robustness, pipeline `main()` integration, dashboard rendering), lint (`ruff`) and `mypy` clean.
 - **Honest seeds & snapshots.** All randomness is seeded; verdict baselines are snapshotted so any drift in conclusions is visible over time.

@@ -51,10 +51,15 @@ def build_report_text(
     regression_models: pd.DataFrame,
     regression_coefficients: pd.DataFrame,
     results_manifest: dict[str, object] | None = None,
+    *,
+    profile: str | None = None,
 ) -> str:
     lines: list[str] = []
     lines.append("# 研究结果自动摘要")
     lines.append("")
+    if profile == "sample":
+        lines.append("> **样本模式** · 以下数字仅用于演示流水线。实证结论请参阅真实数据产物。")
+        lines.append("")
     lines.append("## 一、事件研究主结论")
     lines.append("")
 
@@ -208,6 +213,7 @@ def main(argv: list[str] | None = None) -> None:
         regression_models,
         regression_coefficients,
         results_manifest=manifest_payload,
+        profile=args.profile,
     )
 
     output_path = Path(args.output)
