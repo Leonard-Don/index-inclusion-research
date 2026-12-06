@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from index_inclusion_research.rebuild_all import (
     DEFAULT_STEPS,
     PipelineStep,
@@ -129,8 +131,6 @@ def test_filter_steps_skip() -> None:
 
 
 def test_filter_steps_unknown_start_from_raises() -> None:
-    import pytest
-
     with pytest.raises(ValueError, match="not found"):
         filter_steps(DEFAULT_STEPS, start_from="bogus")
 
@@ -205,6 +205,30 @@ def test_main_list_mode_does_not_execute(capsys) -> None:
     out = capsys.readouterr().out
     assert "build-event-sample" in out
     assert "cma" in out
+
+
+@pytest.mark.parametrize("selection", [
+    ["--only", "run-event-stduy"],
+    ["--only", "run-event-study", "run-event-stduy"],
+    ["--from", "run-event-stduy"],
+    ["--skip", "run-event-stduy"],
+])
+def test_main_rejects_unknown_steps_before_running(selection, monkeypatch, capsys) -> None:
+    from index_inclusion_research import rebuild_all
+
+    def unexpected_run(_steps):
+        pytest.fail("Invalid filters must not execute any step")
+
+    monkeypatch.setattr(rebuild_all, "run_pipeline", unexpected_run)
+    with pytest.raises(SystemExit) as exc:
+        main(["--profile", "sample", *selection])
+    assert exc.value.code == 2
+    assert f"{selection[0]}: unknown step(s): run-event-stduy" in capsys.readouterr().err
+
+
+def test_sample_profile_allows_skipping_real_only_steps(capsys) -> None:
+    assert main(["--profile", "sample", "--dry-run", "--skip", "cma", "hs300-rdd"]) == 0
+    assert "planned: 8 step(s)" in capsys.readouterr().out
 
 
 def test_rebuild_selects_one_profile_from_raw_inputs(tmp_path: Path) -> None:

@@ -263,6 +263,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
+    known_steps = {step.slug for step in DEFAULT_STEPS}
+    for option, names in (
+        ("--only", args.only or []),
+        ("--from", [args.start_from] if args.start_from else []),
+        ("--skip", args.skip or []),
+    ):
+        unknown = sorted(set(names) - known_steps)
+        if unknown:
+            parser.error(f"{option}: unknown step(s): {', '.join(unknown)}. Use --list to see available steps.")
+
     profile, plan = plan_rebuild(args.profile)
     requested = set(args.only or ()) | ({args.start_from} if args.start_from else set())
     if not args.list and profile == "sample" and requested & _REAL_ONLY_STEPS:
