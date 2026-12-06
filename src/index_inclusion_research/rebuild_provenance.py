@@ -1,0 +1,129 @@
+"""Record and look up the inputs and artifacts of a pipeline rebuild."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+from uuid import uuid4
+
+MANIFEST_DIR = Path("results/rebuild_manifests")
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _git(root: Path, *args: str) -> str | None:
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(root), *args], stderr=subprocess.DEVNULL, text=True, timeout=5
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+class RebuildManifest:
+    def __init__(self, root: Path, profile: str, planned_steps: list[str]) -> None:
+        self.root = root
+        now = datetime.now(UTC)
+        self.run_id = f"{now:%Y%m%dT%H%M%S%fZ}-{uuid4().hex[:8]}"
+        raw_inputs = {
+            f"data/raw/{profile}_{name}.csv" for name in ("events", "prices", "benchmarks")
+        }
+        if profile == "real":
+            raw_inputs.update(
+                path.relative_to(root).as_posix()
+                for path in (root / "data/raw").glob("*.csv")
+                if not path.name.startswith("sample_")
+                and not path.name.endswith((".template.csv", "_demo.csv"))
+            )
+        status = _git(root, "status", "--porcelain")
+        self.payload: dict[str, Any] = {
+            "schema_version": 1,
+            "run_id": self.run_id,
+            "profile": profile,
+            "started_at": now.isoformat(),
+            "git_commit": _git(root, "rev-parse", "HEAD"),
+            "git_dirty": bool(status) if status is not None else None,
+            "planned_steps": planned_steps,
+            "steps": [],
+            "raw_inputs": {
+                name: sha256_file(root / name) if (root / name).is_file() else None
+                for name in sorted(raw_inputs)
+            },
+            "artifacts": {},
+        }
+        self._before: dict[Path, tuple[int, int, int, int]] = {}
+
+    def _outputs(self) -> dict[Path, tuple[int, int, int, int]]:
+        snapshot = {}
+        for folder in ("data/processed", "results"):
+            for path in (self.root / folder).rglob("*"):
+                relative = path.relative_to(self.root)
+                if relative.is_relative_to(MANIFEST_DIR) or not path.is_file():
+                    continue
+                stat = path.stat()
+                snapshot[path] = (stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, stat.st_ino)
+        return snapshot
+
+    def on_event(self, step: str, phase: str, code: int | None, elapsed: float | None) -> None:
+        if phase == "start":
+            self._before = self._outputs()
+            return
+        self.payload["steps"].append(
+            {"step": step, "status": phase, "exit_code": code, "seconds": elapsed}
+        )
+        if phase != "finish":
+            return
+        for path, signature in self._outputs().items():
+            if self._before.get(path) != signature:
+                self.payload["artifacts"][path.relative_to(self.root).as_posix()] = {
+                    "sha256": sha256_file(path),
+                    "step": step,
+                }
+
+    def finish(self, code: int) -> Path:
+        self.payload["exit_code"] = code
+        self.payload["finished_at"] = datetime.now(UTC).isoformat()
+        folder = self.root / MANIFEST_DIR
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{self.run_id}.json"
+        pending = path.with_suffix(".tmp")
+        pending.write_text(json.dumps(self.payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        pending.replace(path)
+        return path
+
+
+def load_rebuild_manifests(root: Path) -> list[dict[str, Any]]:
+    manifests = []
+    for path in sorted((root / MANIFEST_DIR).glob("*.json"), reverse=True):
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            continue
+        if isinstance(payload, dict) and payload.get("schema_version") == 1:
+            manifests.append(payload)
+    return manifests
+
+
+def lookup_rebuild(
+    manifests: list[dict[str, Any]], relative_path: str, digest: str
+) -> dict[str, Any] | None:
+    for manifest in manifests:
+        entry = manifest["artifacts"].get(relative_path)
+        if entry and entry["sha256"] == digest:
+            return {
+                "run_id": manifest["run_id"],
+                "profile": manifest["profile"],
+                "step": entry["step"],
+                "run_exit_code": manifest["exit_code"],
+            }
+    return None

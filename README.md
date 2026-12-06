@@ -109,12 +109,15 @@ There is no public hosted demo — run it locally (below).
 make sync                      # install pinned deps from uv.lock (reproducible)
 index-inclusion-dashboard      # then open http://localhost:5001
 
-make rebuild                   # 真实数据 10 步 / 样本数据 8 步
+make rebuild                   # rebuild all 10 steps with real inputs
+make rebuild-sample            # rebuild the 8-step offline demo
 make verdicts                  # print the 7-hypothesis verdict table in the terminal
 make ci                        # lint + type-check + coverage gate + project health checks
 ```
 
-`make rebuild` selects one profile up front. With real events, prices and benchmarks present, it runs all ten steps. Otherwise it runs the eight sample-data steps, without HS300 RDD or cross-market asymmetry. Use `make rebuild PROFILE=sample` or `make rebuild PROFILE=real` to select a profile explicitly.
+`make rebuild` requires real events, prices and benchmarks, and lists missing files before any step runs. `make rebuild-sample` uses demonstration data and skips HS300 RDD and cross-market asymmetry.
+
+Each rebuild writes a manifest under `results/rebuild_manifests/` with the profile, input hashes, code revision, step outcomes and produced artifacts. The dashboard links to the manifests. Use `/api/rebuild-provenance?artifact=results/…` to check the current version of an artifact. Paper bundle provenance is recorded when the copied file matches a recorded path and hash.
 
 Matched controls and their balance diagnostics use daily observations strictly before the configured reference date, which defaults to the announcement date. The committed research artifacts predate this matching correction and need a real-data rebuild to measure its impact.
 

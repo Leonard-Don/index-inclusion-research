@@ -52,4 +52,4 @@ jobs:
           enable-cache: true
 
       - run: uv sync --locked
-      - run: uv run --no-sync make rebuild PROFILE=sample
+      - run: uv run --no-sync make rebuild-sample

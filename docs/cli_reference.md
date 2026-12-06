@@ -14,7 +14,7 @@
 
 所有入口都通过 `pyproject.toml` 的 console scripts 或 `python3 -m index_inclusion_research.<module>` 调用，也可以用 `make rebuild` / `make verdicts` / `make doctor` / `make sync` 简写。安装时使用 `make sync` 会按 `uv.lock` 装锁定版本（CI 也走这条路径）。
 
-`make rebuild` 在启动时统一选定数据 profile。真实事件、行情、基准均存在时运行完整 10 步，否则用样本运行 8 步。HS300 RDD 和 CMA 只在真实数据流程运行。可以用 `make rebuild PROFILE=sample` 显式运行样本，或用 `index-inclusion-rebuild-all --profile real --dry-run` 检查真实数据流程。
+`make rebuild` 用真实事件、行情和基准运行 10 步，缺少文件会报错。`make rebuild-sample` 运行 8 步演示流程，跳过 HS300 RDD 和 CMA。用 `index-inclusion-rebuild-all --dry-run` 预览真实数据流程。
 
 ## 1. 生成示例数据
 

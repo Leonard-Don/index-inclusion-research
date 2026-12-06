@@ -109,12 +109,15 @@
 make sync                      # 按 uv.lock 安装锁定依赖（可复现）
 index-inclusion-dashboard      # 然后打开 http://localhost:5001
 
-make rebuild                   # 真实数据 10 步 / 样本数据 8 步
+make rebuild                   # 真实数据 10 步
+make rebuild-sample            # 离线演示 8 步
 make verdicts                  # 在终端打印 7 条假说裁决表
 make ci                        # lint + 类型检查 + 覆盖率门禁 + 项目健康检查
 ```
 
-`make rebuild` 开始时统一选择数据模式。真实事件、行情和基准数据齐备时执行全部 10 步，否则执行 8 步样本流程，跳过沪深 300 的 RDD 和跨市场不对称分析（CMA）。可用 `make rebuild PROFILE=sample` 或 `make rebuild PROFILE=real` 显式指定。真实模式缺少输入时，重建命令会列出缺失文件。CI 在干净的签出上运行样本重建。
+`make rebuild` 要求真实事件、行情和基准数据齐备，缺少输入时会在运行前列出缺失文件。`make rebuild-sample` 使用演示数据，跳过沪深 300 的 RDD 和跨市场不对称分析（CMA）。CI 在干净的签出上运行样本重建。
+
+每次重建在 `results/rebuild_manifests/` 写入模式、输入指纹、代码版本、步骤结果及产物哈希。Dashboard 提供清单链接，`/api/rebuild-provenance?artifact=results/…` 可核对指定产物。论文包按路径和哈希匹配产物来源。
 
 对照组匹配和协变量平衡诊断只使用参考日之前的日线观测，默认以公告日为参考。仓库已提交的研究产物早于这次修正，需用真实数据重跑才能量化影响。
 

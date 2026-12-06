@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Flask
+from flask import Flask, jsonify, request
 
 from index_inclusion_research.chart_data import build_chart_data
 from index_inclusion_research.dashboard import config as dashboard_config
@@ -31,6 +31,11 @@ from index_inclusion_research.dashboard.types import (
     RequestProxyLike,
     RouteView,
     TimeModuleLike,
+)
+from index_inclusion_research.rebuild_provenance import (
+    load_rebuild_manifests,
+    lookup_rebuild,
+    sha256_file,
 )
 
 
@@ -179,6 +184,27 @@ def register_dashboard_routes(
     show_paper_brief_view: RouteView,
     serve_library_pdf_view: RouteView,
 ) -> Flask:
+    def rebuild_provenance():
+        manifests = load_rebuild_manifests(root)
+        artifact = request.args.get("artifact")
+        if not artifact:
+            return jsonify(runs=manifests)
+        relative = Path(artifact)
+        path = (root / relative).resolve()
+        if (
+            relative.is_absolute()
+            or ".." in relative.parts
+            or not any(path.is_relative_to((root / folder).resolve()) for folder in ("data/processed", "results"))
+        ):
+            return jsonify(error="Choose an artifact under data/processed or results"), 400
+        if not path.is_file():
+            return jsonify(artifact=artifact, status="missing")
+        if not any(relative.as_posix() in manifest["artifacts"] for manifest in manifests):
+            return jsonify(artifact=artifact, status="untracked")
+        match = lookup_rebuild(manifests, relative.as_posix(), sha256_file(path))
+        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match)
+
+    app.add_url_rule("/api/rebuild-provenance", endpoint="rebuild_provenance", view_func=rebuild_provenance)
     app.add_url_rule("/favicon.ico", endpoint="favicon", view_func=favicon_view, methods=["GET"])
     app.add_url_rule("/", endpoint="home", view_func=home_view, methods=["GET"])
     app.add_url_rule("/refresh", endpoint="refresh_dashboard", view_func=refresh_dashboard_view, methods=["POST"])
