@@ -5,8 +5,6 @@ import math
 import numpy as np
 import pandas as pd
 
-from .panel import map_to_trading_date
-
 
 def _float_cell(value: object, default: float = float("nan")) -> float:
     if value is None or pd.isna(value):
@@ -24,27 +22,22 @@ def _compute_security_snapshot(
     reference_date: pd.Timestamp,
     lookback_days: int,
 ) -> dict[str, object] | None:
-    history = prices.loc[(prices["market"] == market) & (prices["ticker"] == ticker)].sort_values("date")
+    # Daily close data on the reference date can already reflect the event.
+    history = prices.loc[
+        (prices["market"] == market)
+        & (prices["ticker"] == ticker)
+        & (prices["date"] < reference_date)
+    ].sort_values("date")
     if history.empty:
         return None
-    mapped_reference = map_to_trading_date(reference_date, history["date"].tolist())
-    if pd.isna(mapped_reference):
-        return None
-
-    history = history.loc[history["date"] <= mapped_reference].copy()
-    if history.empty:
-        return None
-    window = history.tail(lookback_days + 1).copy()
-    if window.empty:
-        return None
-    latest = window.iloc[-1]
-    pre_window = window.iloc[:-1]
+    latest = history.iloc[-1]
+    pre_window = history.tail(lookback_days)
     pre_return = (1.0 + pre_window["ret"].fillna(0.0)).prod() - 1.0 if not pre_window.empty else 0.0
     pre_volatility = pre_window["ret"].std(ddof=0) if len(pre_window) > 1 else 0.0
     return {
         "market": market,
         "ticker": ticker,
-        "reference_date": mapped_reference,
+        "reference_date": latest["date"],
         "mkt_cap": latest.get("mkt_cap", np.nan),
         "sector": latest.get("sector", pd.NA),
         "pre_event_return": pre_return,
@@ -85,7 +78,10 @@ def _distance_score(
     vol_distance = abs(target_volatility - candidate_volatility)
     if candidate_volatility < target_volatility:
         vol_distance *= lower_volatility_penalty
-    sector_distance = 0.0 if target.get("sector") == candidate.get("sector") else sector_mismatch_penalty
+    target_sector = target.get("sector")
+    candidate_sector = candidate.get("sector")
+    same_sector = pd.notna(target_sector) and pd.notna(candidate_sector) and target_sector == candidate_sector
+    sector_distance = 0.0 if same_sector else sector_mismatch_penalty
     return float(
         size_weight * size_distance
         + return_weight * return_distance
@@ -133,6 +129,8 @@ def build_matched_sample(
     snapshot_cache: dict[tuple[str, str, str, int], dict[str, object] | None] = {}
 
     def get_snapshot(market: str, ticker: str, reference_date: pd.Timestamp) -> dict[str, object] | None:
+        if pd.isna(reference_date):
+            return None
         cache_key = (market, str(ticker), pd.Timestamp(reference_date).date().isoformat(), lookback_days)
         if cache_key in snapshot_cache:
             return snapshot_cache[cache_key]
@@ -222,7 +220,8 @@ def build_matched_sample(
         sector_candidates = sector_candidates.replace([np.inf, -np.inf], np.nan).dropna(subset=["distance"])
         selected = sector_candidates.nsmallest(num_controls, "distance")
         if sector_filter_mode == "penalized" and pd.notna(target_snapshot.get("sector")) and not selected.empty:
-            relaxed_sector = bool((selected["sector"] != target_snapshot["sector"]).any())
+            selected_sectors = selected["sector"]
+            relaxed_sector = bool((selected_sectors.isna() | selected_sectors.ne(target_snapshot["sector"])).any())
 
         diagnostics.append(
             {
