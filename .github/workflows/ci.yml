@@ -37,3 +37,19 @@ jobs:
       - name: Coverage summary
         if: always()
         run: uv run coverage report --format=total || true
+
+  sample-rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+
+      - run: uv sync --locked
+      - run: uv run --no-sync make rebuild PROFILE=sample

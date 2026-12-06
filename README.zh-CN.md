@@ -109,10 +109,12 @@
 make sync                      # 按 uv.lock 安装锁定依赖（可复现）
 index-inclusion-dashboard      # 然后打开 http://localhost:5001
 
-make rebuild                   # 重跑完整离线流水线（events → CMA → figures → report）
+make rebuild                   # 真实数据 10 步 / 样本数据 8 步
 make verdicts                  # 在终端打印 7 条假说裁决表
 make ci                        # lint + 类型检查 + 覆盖率门禁 + 项目健康检查
 ```
+
+`make rebuild` 开始时统一选择数据模式。真实事件、行情和基准数据齐备时执行全部 10 步，否则执行 8 步样本流程，跳过沪深 300 的 RDD 和跨市场不对称分析（CMA）。可用 `make rebuild PROFILE=sample` 或 `make rebuild PROFILE=real` 显式指定。真实模式缺少输入时，重建命令会列出缺失文件。CI 在干净的签出上运行样本重建。
 
 Dashboard 模式：`/`（总览）、`/?mode=brief`（3 分钟速读）、`/?mode=full`（完整材料）、`/paper/<id>`（单篇文献速读页 + 原文 PDF）。
 
