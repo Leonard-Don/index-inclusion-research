@@ -127,7 +127,7 @@ uv run make rebuild
 uv run make paper-rebuilt
 ```
 
-`make rebuild` requires [real events, prices and benchmarks](data/raw/README.md) and lists missing files before any step runs.
+`make rebuild` runs 10 steps with [real events, prices and benchmarks](data/raw/README.md) and lists missing files before any step runs.
 
 For a new real-data publication, run `make rebuild` followed by `make paper-rebuilt`. The packaging gate checks the raw-input hashes, dashboard's core tables and research summary against one successful real rebuild, then runs the paper audit. `make paper` also works with the checked-in publication artifacts.
 
