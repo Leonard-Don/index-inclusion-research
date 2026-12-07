@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, render_template, request
 
 from index_inclusion_research.chart_data import build_chart_data
 from index_inclusion_research.dashboard import config as dashboard_config
@@ -32,9 +32,12 @@ from index_inclusion_research.dashboard.types import (
     RouteView,
     TimeModuleLike,
 )
+from index_inclusion_research.paths import SAMPLE_RESULTS
 from index_inclusion_research.rebuild_provenance import (
+    REAL_PUBLICATION_ARTIFACTS,
     load_rebuild_manifests,
     lookup_rebuild,
+    require_real_publication_rebuild,
     sha256_file,
 )
 
@@ -184,6 +187,18 @@ def register_dashboard_routes(
     show_paper_brief_view: RouteView,
     serve_library_pdf_view: RouteView,
 ) -> Flask:
+    def sample_rebuild():
+        artifact = (SAMPLE_RESULTS / "tables/research_summary.md").as_posix()
+        summary_path = root / artifact
+        if not summary_path.is_file():
+            return render_template("sample_rebuild.html", summary=None), 404
+        rebuild = lookup_rebuild(load_rebuild_manifests(root), artifact, sha256_file(summary_path))
+        return render_template(
+            "sample_rebuild.html", artifact=artifact, rebuild=rebuild,
+            results_path=SAMPLE_RESULTS.as_posix(),
+            summary=summary_path.read_text(encoding="utf-8"),
+        )
+
     def rebuild_provenance():
         manifests = load_rebuild_manifests(root)
         artifact = request.args.get("artifact")
@@ -201,10 +216,20 @@ def register_dashboard_routes(
             return jsonify(artifact=artifact, status="missing")
         if not any(relative.as_posix() in manifest["artifacts"] for manifest in manifests):
             return jsonify(artifact=artifact, status="untracked")
+        publication = {}
+        if relative.as_posix() in REAL_PUBLICATION_ARTIFACTS:
+            try:
+                run_id = require_real_publication_rebuild(root)
+            except ValueError:
+                run_id = None
+            if run_id is not None:
+                manifests.sort(key=lambda manifest: manifest["run_id"] != run_id)
+            publication = {"publication_rebuild": run_id}
         match = lookup_rebuild(manifests, relative.as_posix(), sha256_file(path))
-        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match)
+        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match, **publication)
 
     app.add_url_rule("/api/rebuild-provenance", endpoint="rebuild_provenance", view_func=rebuild_provenance)
+    app.add_url_rule("/sample", endpoint="sample_rebuild", view_func=sample_rebuild)
     app.add_url_rule("/favicon.ico", endpoint="favicon", view_func=favicon_view, methods=["GET"])
     app.add_url_rule("/", endpoint="home", view_func=home_view, methods=["GET"])
     app.add_url_rule("/refresh", endpoint="refresh_dashboard", view_func=refresh_dashboard_view, methods=["POST"])

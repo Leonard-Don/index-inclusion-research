@@ -148,13 +148,14 @@ def _profile_paths(profile: str, *, root: Path = ROOT) -> dict[str, str]:
             "results_manifest": str(root / "results" / "real_tables" / "results_manifest.csv"),
             "rdd_output_dir": str(root / "results" / "literature" / "hs300_rdd"),
         }
+    sample = root / paths.SAMPLE_RESULTS
     return {
-        "event_summary": str(root / "results" / "event_study" / "event_study_summary.csv"),
-        "regression_models": str(root / "results" / "regressions" / "regression_models.csv"),
-        "regression_coefficients": str(root / "results" / "regressions" / "regression_coefficients.csv"),
-        "output": str(root / "results" / "tables" / "research_summary.md"),
-        "results_manifest": str(root / "results" / "tables" / "results_manifest.csv"),
-        "rdd_output_dir": str(root / "results" / "tables" / "hs300_rdd"),
+        "event_summary": str(sample / "event_study/event_study_summary.csv"),
+        "regression_models": str(sample / "regressions/regression_models.csv"),
+        "regression_coefficients": str(sample / "regressions/regression_coefficients.csv"),
+        "output": str(sample / "tables/research_summary.md"),
+        "results_manifest": str(sample / "tables/results_manifest.csv"),
+        "rdd_output_dir": str(sample / "tables/hs300_rdd"),
     }
 
 
@@ -184,8 +185,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--profile",
         choices=["auto", "sample", "real"],
-        default="auto",
-        help="Report profile. Defaults to auto and prefers the real-data workflow when available.",
+        default="real",
+        help="Report profile. Defaults to real. Use sample explicitly for the offline demo.",
     )
     parser.add_argument("--event-summary", default="", help="Event-study summary CSV.")
     parser.add_argument("--regression-models", default="", help="Regression model summary CSV.")

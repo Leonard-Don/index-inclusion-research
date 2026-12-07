@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 
 _PACKAGE_ROOT = Path(__file__).resolve().parents[2]
+SAMPLE_RESULTS = Path("results/sample")
 
 
 def project_root() -> Path:

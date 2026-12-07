@@ -55,9 +55,9 @@ def test_resolve_profile_args_sets_sample_defaults_for_price_panel_without_real_
     resolved = workflow_profiles.resolve_profile_args(_args(), workflow="build_price_panel", root=tmp_path)
 
     assert resolved.profile == "sample"
-    assert resolved.events == str(tmp_path / "data" / "processed" / "events_clean.csv")
+    assert resolved.events == str(tmp_path / "results" / "sample" / "processed" / "events_clean.csv")
     assert resolved.prices == str(tmp_path / "data" / "raw" / "sample_prices.csv")
-    assert resolved.output == str(tmp_path / "data" / "processed" / "event_panel.csv")
+    assert resolved.output == str(tmp_path / "results" / "sample" / "processed" / "event_panel.csv")
 
 
 def test_resolve_profile_args_honors_explicit_sample_profile(tmp_path: Path) -> None:
@@ -70,8 +70,8 @@ def test_resolve_profile_args_honors_explicit_sample_profile(tmp_path: Path) -> 
     )
 
     assert resolved.profile == "sample"
-    assert resolved.panel == str(tmp_path / "data" / "processed" / "event_panel.csv")
-    assert resolved.output_dir == str(tmp_path / "results" / "event_study")
+    assert resolved.panel == str(tmp_path / "results" / "sample" / "processed" / "event_panel.csv")
+    assert resolved.output_dir == str(tmp_path / "results" / "sample" / "event_study")
 
 
 def test_resolve_profile_args_preserves_explicit_overrides() -> None:

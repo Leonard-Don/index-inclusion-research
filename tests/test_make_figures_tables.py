@@ -73,12 +73,12 @@ def test_resolve_cli_args_falls_back_to_sample_profile_without_real_markers(tmp_
     resolved = export_script._resolve_cli_args(_args(), root=tmp_path)
 
     assert resolved.profile == "sample"
-    assert resolved.events == str(tmp_path / "data" / "processed" / "events_clean.csv")
-    assert resolved.event_summary == str(tmp_path / "results" / "event_study" / "event_study_summary.csv")
+    assert resolved.events == str(tmp_path / "results" / "sample" / "processed" / "events_clean.csv")
+    assert resolved.event_summary == str(tmp_path / "results" / "sample" / "event_study" / "event_study_summary.csv")
     assert resolved.rdd_summary == ""
-    assert resolved.rdd_output_dir == str(tmp_path / "results" / "tables" / "hs300_rdd")
-    assert resolved.tables_dir == str(tmp_path / "results" / "tables")
-    assert resolved.results_manifest == str(tmp_path / "results" / "tables" / "results_manifest.csv")
+    assert resolved.rdd_output_dir == str(tmp_path / "results" / "sample" / "tables" / "hs300_rdd")
+    assert resolved.tables_dir == str(tmp_path / "results" / "sample" / "tables")
+    assert resolved.results_manifest == str(tmp_path / "results" / "sample" / "tables" / "results_manifest.csv")
 
 
 def test_resolve_cli_args_honors_explicit_sample_profile_even_when_real_exists(tmp_path: Path) -> None:
@@ -90,8 +90,8 @@ def test_resolve_cli_args_honors_explicit_sample_profile_even_when_real_exists(t
     resolved = export_script._resolve_cli_args(_args(profile="sample"), root=tmp_path)
 
     assert resolved.profile == "sample"
-    assert resolved.events == str(tmp_path / "data" / "processed" / "events_clean.csv")
-    assert resolved.tables_dir == str(tmp_path / "results" / "tables")
+    assert resolved.events == str(tmp_path / "results" / "sample" / "processed" / "events_clean.csv")
+    assert resolved.tables_dir == str(tmp_path / "results" / "sample" / "tables")
 
 
 def test_resolve_cli_args_preserves_explicit_overrides() -> None:

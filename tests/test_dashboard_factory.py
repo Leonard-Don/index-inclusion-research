@@ -14,6 +14,11 @@ from index_inclusion_research.dashboard.factory import (
     register_dashboard_routes,
 )
 from index_inclusion_research.dashboard.route_bindings import DashboardRouteViews
+from index_inclusion_research.rebuild_provenance import (
+    REAL_PUBLICATION_ARTIFACTS,
+    REAL_RAW_INPUTS,
+    RebuildManifest,
+)
 
 
 def test_build_analyses_and_panel_keys() -> None:
@@ -33,7 +38,7 @@ def test_build_analyses_and_panel_keys() -> None:
     assert "demo-identification_china_track-support-papers" in keys
 
 
-def test_create_dashboard_app_and_register_routes() -> None:
+def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
     app = create_dashboard_app(
         import_name=__name__,
         template_folder="/tmp/templates",
@@ -46,7 +51,7 @@ def test_create_dashboard_app_and_register_routes() -> None:
 
     register_dashboard_routes(
         app,
-        root=Path("/tmp/example"),
+        root=tmp_path,
         favicon_view=lambda: ("", 204),
         home_view=_ok,
         refresh_dashboard_view=_ok,
@@ -78,6 +83,36 @@ def test_create_dashboard_app_and_register_routes() -> None:
     assert "/rdd-l3/collection" in rules
     assert "/rdd-l3/online-collection" in rules
     assert "/verdict/<hid>" in rules
+
+    def write(relative: str, text: str) -> None:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    for relative in REAL_RAW_INPUTS:
+        write(relative, "fixture input")
+    complete = RebuildManifest(tmp_path, "real", ["build"])
+    complete.on_event("build", "start", None, None)
+    for relative in REAL_PUBLICATION_ARTIFACTS:
+        write(relative, "fixture artifact")
+    complete.on_event("build", "finish", 0, 0.01)
+    complete.finish(0)
+
+    artifact = REAL_PUBLICATION_ARTIFACTS[0]
+    partial = RebuildManifest(tmp_path, "real", ["report"])
+    partial.on_event("report", "start", None, None)
+    write(artifact, "fixture artifact")
+    partial.on_event("report", "finish", 0, 0.01)
+    partial.finish(0)
+
+    client = app.test_client()
+    response = client.get("/api/rebuild-provenance", query_string={"artifact": artifact}).get_json()
+    assert response["publication_rebuild"] == response["rebuild"]["run_id"] == complete.run_id
+
+    write(REAL_RAW_INPUTS[0], "changed input")
+    response = client.get("/api/rebuild-provenance", query_string={"artifact": artifact}).get_json()
+    assert response["publication_rebuild"] is None
+    assert response["rebuild"]["run_id"] == partial.run_id
 
 
 def test_register_dashboard_routes_uses_stable_endpoint_names() -> None:

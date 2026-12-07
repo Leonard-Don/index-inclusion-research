@@ -127,3 +127,39 @@ def lookup_rebuild(
                 "run_exit_code": manifest["exit_code"],
             }
     return None
+
+
+REAL_RAW_INPUTS = tuple(
+    f"data/raw/real_{name}.csv" for name in ("events", "prices", "benchmarks")
+)
+REAL_PUBLICATION_ARTIFACTS = (
+    "results/real_tables/research_summary.md",
+    "results/real_tables/results_manifest.csv",
+    "results/real_tables/event_study_summary.csv",
+    "results/real_tables/event_study_summary.tex",
+    "results/real_tables/regression_models.csv",
+    "results/real_tables/regression_coefficients.csv",
+    "results/real_tables/cma_hypothesis_verdicts.csv",
+    "results/real_tables/cma_hypothesis_verdicts.tex",
+    "results/real_event_study/event_study_summary.csv",
+    "results/real_regressions/regression_models.csv",
+    "results/real_regressions/regression_coefficients.csv",
+)
+
+
+def require_real_publication_rebuild(root: Path) -> str:
+    """Find one successful real run covering current core publication artifacts."""
+    required = REAL_RAW_INPUTS + REAL_PUBLICATION_ARTIFACTS
+    missing = [relative for relative in required if not (root / relative).is_file()]
+    if missing:
+        raise ValueError(f"Missing real inputs or publication artifacts: {', '.join(missing)}")
+    digests = {relative: sha256_file(root / relative) for relative in required}
+    for manifest in load_rebuild_manifests(root):
+        if manifest["profile"] != "real" or manifest["exit_code"] != 0:
+            continue
+        if all(manifest["raw_inputs"].get(path) == digests[path] for path in REAL_RAW_INPUTS) and all(
+            manifest["artifacts"].get(path, {}).get("sha256") == digests[path]
+            for path in REAL_PUBLICATION_ARTIFACTS
+        ):
+            return str(manifest["run_id"])
+    raise ValueError("Current publication artifacts need one matching successful real rebuild. Run make rebuild.")

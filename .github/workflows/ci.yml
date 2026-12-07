@@ -53,3 +53,4 @@ jobs:
 
       - run: uv sync --locked
       - run: uv run --no-sync make rebuild-sample
+      - run: git diff --exit-code

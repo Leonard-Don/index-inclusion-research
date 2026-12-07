@@ -43,9 +43,9 @@ def test_resolve_cli_args_falls_back_to_sample_profile_without_real_outputs(tmp_
     resolved = report_script._resolve_cli_args(_args(), root=tmp_path)
 
     assert resolved.profile == "sample"
-    assert resolved.event_summary == str(tmp_path / "results" / "event_study" / "event_study_summary.csv")
-    assert resolved.output == str(tmp_path / "results" / "tables" / "research_summary.md")
-    assert resolved.results_manifest == str(tmp_path / "results" / "tables" / "results_manifest.csv")
+    assert resolved.event_summary == str(tmp_path / "results" / "sample" / "event_study" / "event_study_summary.csv")
+    assert resolved.output == str(tmp_path / "results" / "sample" / "tables" / "research_summary.md")
+    assert resolved.results_manifest == str(tmp_path / "results" / "sample" / "tables" / "results_manifest.csv")
 
 
 def test_resolve_cli_args_honors_explicit_sample_profile_even_when_real_outputs_exist(tmp_path: Path) -> None:
@@ -56,7 +56,7 @@ def test_resolve_cli_args_honors_explicit_sample_profile_even_when_real_outputs_
     resolved = report_script._resolve_cli_args(_args(profile="sample"), root=tmp_path)
 
     assert resolved.profile == "sample"
-    assert resolved.output == str(tmp_path / "results" / "tables" / "research_summary.md")
+    assert resolved.output == str(tmp_path / "results" / "sample" / "tables" / "research_summary.md")
 
 
 def test_resolve_cli_args_preserves_explicit_overrides() -> None:

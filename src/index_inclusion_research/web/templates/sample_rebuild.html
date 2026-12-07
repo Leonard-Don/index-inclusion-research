@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>离线样本重建</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <p><a href="{{ url_for('home') }}">返回研究看板</a></p>
+    <h1>离线样本重建</h1>
+    {% if summary is none %}
+    <p>请先在项目目录运行 <code>make rebuild-sample</code>，再刷新此页。</p>
+    {% else %}
+    <p>以下结果来自随仓库提供的演示数据。</p>
+    {% if rebuild and rebuild.profile == 'sample' %}
+    <p>重建编号 <code>{{ rebuild.run_id }}</code></p>
+    {% else %}
+    <p>当前摘要没有匹配的样本重建记录。</p>
+    {% endif %}
+    <ul>
+      <li><a href="{{ url_for('rebuild_provenance', artifact=artifact) }}">查看摘要溯源</a></li>
+      <li><a href="{{ url_for('serve_result_file', subpath=results_path ~ '/tables/event_study_summary.csv') }}">事件研究结果 CSV</a></li>
+      <li><a href="{{ url_for('serve_result_file', subpath=results_path ~ '/tables/regression_coefficients.csv') }}">回归系数 CSV</a></li>
+    </ul>
+    <pre style="white-space: pre-wrap">{{ summary }}</pre>
+    {% endif %}
+  </main>
+</body>
+</html>
