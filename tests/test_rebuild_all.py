@@ -223,11 +223,12 @@ def test_rebuild_uses_explicit_profile(tmp_path: Path) -> None:
     assert Path(matched.argv[-1]).name == "real_matched_event_panel.csv"
 
 
-def test_real_rebuild_rejects_missing_raw_inputs_before_running(tmp_path, monkeypatch, capsys) -> None:
+@pytest.mark.parametrize("selection", [[], ["--only", "generate-research-report"]])
+def test_real_rebuild_rejects_missing_raw_inputs_before_running(tmp_path, monkeypatch, capsys, selection) -> None:
     from index_inclusion_research import rebuild_all
 
     monkeypatch.setattr(rebuild_all, "ROOT", tmp_path)
-    assert main([]) == 1
+    assert main(selection) == 1
     assert "Missing real inputs:" in capsys.readouterr().out
 
 

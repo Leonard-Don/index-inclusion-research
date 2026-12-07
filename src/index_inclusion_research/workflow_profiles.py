@@ -12,27 +12,27 @@ _PROFILE_PATHS: dict[str, dict[str, dict[str, str]]] = {
     "sample": {
         "build_event_sample": {
             "input": "data/raw/sample_events.csv",
-            "output": "data/processed/events_clean.csv",
+            "output": "results/sample/processed/events_clean.csv",
         },
         "build_price_panel": {
-            "events": "data/processed/events_clean.csv",
+            "events": "results/sample/processed/events_clean.csv",
             "prices": "data/raw/sample_prices.csv",
             "benchmarks": "data/raw/sample_benchmarks.csv",
-            "output": "data/processed/event_panel.csv",
+            "output": "results/sample/processed/event_panel.csv",
         },
         "match_controls": {
-            "events": "data/processed/events_clean.csv",
+            "events": "results/sample/processed/events_clean.csv",
             "prices": "data/raw/sample_prices.csv",
-            "output_events": "data/processed/matched_events.csv",
-            "output_diagnostics": "results/regressions/match_diagnostics.csv",
+            "output_events": "results/sample/processed/matched_events.csv",
+            "output_diagnostics": "results/sample/regressions/match_diagnostics.csv",
         },
         "run_event_study": {
-            "panel": "data/processed/event_panel.csv",
-            "output_dir": "results/event_study",
+            "panel": "results/sample/processed/event_panel.csv",
+            "output_dir": "results/sample/event_study",
         },
         "run_regressions": {
-            "panel": "data/processed/matched_event_panel.csv",
-            "output_dir": "results/regressions",
+            "panel": "results/sample/processed/matched_event_panel.csv",
+            "output_dir": "results/sample/regressions",
         },
     },
     "real": {

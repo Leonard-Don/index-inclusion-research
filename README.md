@@ -115,7 +115,9 @@ make verdicts                  # print the 7-hypothesis verdict table in the ter
 make ci                        # lint + type-check + coverage gate + project health checks
 ```
 
-`make rebuild` requires real events, prices and benchmarks, and lists missing files before any step runs. `make rebuild-sample` uses demonstration data and skips HS300 RDD and cross-market asymmetry.
+`make rebuild` requires real events, prices and benchmarks, and lists missing files before any step runs. `make rebuild-sample` uses demonstration data and skips HS300 RDD and cross-market asymmetry. Its generated data, tables and figures live in the ignored `results/sample/` directory. The dashboard shows the sample summary and provenance at `/sample`.
+
+For a new real-data publication, run `make rebuild` followed by `make paper-rebuilt`. The packaging gate checks the raw-input hashes, dashboard's core tables and research summary against one successful real rebuild, then runs the paper audit. `make paper` also works with the checked-in publication artifacts.
 
 Each rebuild writes a manifest under `results/rebuild_manifests/` with the profile, input hashes, code revision, step outcomes and produced artifacts. The dashboard links to the manifests. Use `/api/rebuild-provenance?artifact=results/…` to check the current version of an artifact. Paper bundle provenance is recorded when the copied file matches a recorded path and hash.
 

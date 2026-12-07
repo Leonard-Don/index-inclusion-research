@@ -1,4 +1,4 @@
-.PHONY: setup sync lock test lint typecheck quality coverage-gate ci serve coverage clean help rebuild rebuild-sample verdicts doctor doctor-strict paper paper-audit pre-commit-install pre-commit-run
+.PHONY: setup sync lock test lint typecheck quality coverage-gate ci serve coverage clean help rebuild rebuild-sample verdicts doctor doctor-strict paper paper-rebuilt paper-audit pre-commit-install pre-commit-run
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -52,6 +52,10 @@ doctor-strict: ## Run project health checks with --fail-on-warn (CI-strict)
 
 paper: ## Aggregate paper-grade artefacts into ./paper/ (tables / figures / narrative / RDD)
 	python3 -m index_inclusion_research.paper_bundle --force
+	python3 -m index_inclusion_research.paper_audit --fail-on-warn
+
+paper-rebuilt: ## Verify one real rebuild, then package and audit publication artifacts
+	python3 -m index_inclusion_research.paper_bundle --force --require-real-rebuild
 	python3 -m index_inclusion_research.paper_audit --fail-on-warn
 
 paper-audit: ## Audit paper claims against result artifacts and bundle copies

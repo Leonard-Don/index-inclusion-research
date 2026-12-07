@@ -21,6 +21,7 @@ from index_inclusion_research import paths as project_paths
 from index_inclusion_research.rebuild_provenance import (
     load_rebuild_manifests,
     lookup_rebuild,
+    require_real_publication_rebuild,
     sha256_file,
 )
 
@@ -688,7 +689,7 @@ def _bundle_summary_lines(root: Path) -> list[str]:
     lines.append("---")
     lines.append("")
     lines.append(
-        f"由 `{_BUNDLE_LABEL}` 自动生成。研究状态来自当前真实数据；要刷新先跑 `make rebuild`。"
+        f"由 `{_BUNDLE_LABEL}` 汇总当前正式产物。要刷新先跑 `make rebuild`。"
     )
     return lines
 
@@ -889,14 +890,26 @@ def _build_arg_parser() -> argparse.ArgumentParser:
             "fast re-copy."
         ),
     )
+    parser.add_argument(
+        "--require-real-rebuild",
+        action="store_true",
+        help="Verify that core publication artifacts match one successful real rebuild before copying.",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    args = _build_arg_parser().parse_args(argv)
+    parser = _build_arg_parser()
+    args = parser.parse_args(argv)
+    if args.require_real_rebuild:
+        try:
+            run_id = require_real_publication_rebuild(project_paths.project_root())
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(f"Verified real publication rebuild: {run_id}")
     dest = Path(args.dest) if args.dest else None
     result = build_paper_bundle(
-        dest=dest, force=args.force, regenerate=args.regenerate
+        dest=dest, force=args.force, regenerate=args.regenerate and not args.require_real_rebuild
     )
     print(f"Paper bundle written to {result.dest}")
     print(f"  files copied: {len(result.copies)}")

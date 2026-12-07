@@ -402,23 +402,24 @@ def _profile_paths(profile: str, *, root: Path = ROOT) -> dict[str, str]:
             "tables_dir": str(root / "results" / "real_tables"),
             "results_manifest": str(root / "results" / "real_tables" / "results_manifest.csv"),
         }
+    sample = root / paths.SAMPLE_RESULTS
     return {
-        "events": str(root / "data" / "processed" / "events_clean.csv"),
-        "panel": str(root / "data" / "processed" / "event_panel.csv"),
+        "events": str(sample / "processed/events_clean.csv"),
+        "panel": str(sample / "processed/event_panel.csv"),
         "prices": "",
         "benchmarks": "",
         "metadata": "",
         "matched_panel": "",
-        "average_paths": str(root / "results" / "event_study" / "average_paths.csv"),
-        "event_summary": str(root / "results" / "event_study" / "event_study_summary.csv"),
-        "regression_coefs": str(root / "results" / "regressions" / "regression_coefficients.csv"),
-        "regression_models": str(root / "results" / "regressions" / "regression_models.csv"),
+        "average_paths": str(sample / "event_study/average_paths.csv"),
+        "event_summary": str(sample / "event_study/event_study_summary.csv"),
+        "regression_coefs": str(sample / "regressions/regression_coefficients.csv"),
+        "regression_models": str(sample / "regressions/regression_models.csv"),
         "rdd_summary": "",
-        "rdd_output_dir": str(root / "results" / "tables" / "hs300_rdd"),
+        "rdd_output_dir": str(sample / "tables/hs300_rdd"),
         "long_window_output_dir": "",
-        "figures_dir": str(root / "results" / "figures"),
-        "tables_dir": str(root / "results" / "tables"),
-        "results_manifest": str(root / "results" / "tables" / "results_manifest.csv"),
+        "figures_dir": str(sample / "figures"),
+        "tables_dir": str(sample / "tables"),
+        "results_manifest": str(sample / "tables/results_manifest.csv"),
     }
 
 

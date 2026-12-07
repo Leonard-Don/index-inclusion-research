@@ -115,7 +115,9 @@ make verdicts                  # 在终端打印 7 条假说裁决表
 make ci                        # lint + 类型检查 + 覆盖率门禁 + 项目健康检查
 ```
 
-`make rebuild` 要求真实事件、行情和基准数据齐备，缺少输入时会在运行前列出缺失文件。`make rebuild-sample` 使用演示数据，跳过沪深 300 的 RDD 和跨市场不对称分析（CMA）。CI 在干净的签出上运行样本重建。
+`make rebuild` 要求真实事件、行情和基准数据齐备，缺少输入时会在运行前列出缺失文件。`make rebuild-sample` 使用演示数据，跳过沪深 300 的 RDD 和跨市场不对称分析（CMA）。演示产物写到 Git 忽略的 `results/sample/`，看板的 `/sample` 展示摘要和重建编号。CI 会检查样本重建是否改动受 Git 跟踪的文件。
+
+发布新一轮真实研究时，先运行 `make rebuild`，再运行 `make paper-rebuilt`。打包前会核对原始输入、看板核心结果与研究摘要是否来自同一次成功的真实重建，再执行论文审计。查看仓库已有的论文结果可继续使用 `make paper`。
 
 每次重建在 `results/rebuild_manifests/` 写入模式、输入指纹、代码版本、步骤结果及产物哈希。Dashboard 提供清单链接，`/api/rebuild-provenance?artifact=results/…` 可核对指定产物。论文包按路径和哈希匹配产物来源。
 

@@ -36,7 +36,7 @@ from pathlib import Path
 logger = logging.getLogger(__name__)
 
 from index_inclusion_research import paths
-from index_inclusion_research.rebuild_provenance import RebuildManifest
+from index_inclusion_research.rebuild_provenance import REAL_RAW_INPUTS, RebuildManifest
 
 ROOT = paths.project_root()
 
@@ -106,7 +106,6 @@ DEFAULT_STEPS: tuple[PipelineStep, ...] = (
 )
 
 _REAL_ONLY_STEPS = frozenset({"hs300-rdd", "cma"})
-_REAL_RAW_INPUTS = tuple(Path("data/raw") / f"real_{name}.csv" for name in ("events", "prices", "benchmarks"))
 
 
 def plan_rebuild(profile: str, *, root: Path = ROOT) -> tuple[str, tuple[PipelineStep, ...]]:
@@ -121,13 +120,11 @@ def plan_rebuild(profile: str, *, root: Path = ROOT) -> tuple[str, tuple[Pipelin
             continue
         step_args: tuple[str, ...] = ("--profile", profile)
         if step.slug == "build-matched-panel":
-            processed = root / "data" / "processed"
+            processed = root / ("data/processed" if profile == "real" else paths.SAMPLE_RESULTS / "processed")
             step_args += (
                 "--events", str(processed / f"{prefix}matched_events.csv"),
                 "--output", str(processed / f"{prefix}matched_event_panel.csv"),
             )
-        if profile == "sample" and step.slug == "make-figures-tables":
-            step_args += ("--figures-dir", str(root / "results" / "sample_figures"))
         steps.append(replace(step, argv=step_args))
     return profile, tuple(steps)
 
@@ -310,8 +307,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not steps:
         print("[rebuild-all] no steps selected after filters.")
         return 0
-    if profile == "real" and any(step.slug == "build-price-panel" for step in steps):
-        missing = [str(path) for path in _REAL_RAW_INPUTS if not (ROOT / path).is_file()]
+    if profile == "real":
+        missing = [path for path in REAL_RAW_INPUTS if not (ROOT / path).is_file()]
         if missing:
             print(f"[rebuild-all] Missing real inputs: {', '.join(missing)}. Run index-inclusion-download-real-data.")
             return 1
