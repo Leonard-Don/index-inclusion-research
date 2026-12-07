@@ -34,8 +34,10 @@ from index_inclusion_research.dashboard.types import (
 )
 from index_inclusion_research.paths import SAMPLE_RESULTS
 from index_inclusion_research.rebuild_provenance import (
+    REAL_PUBLICATION_ARTIFACTS,
     load_rebuild_manifests,
     lookup_rebuild,
+    require_real_publication_rebuild,
     sha256_file,
 )
 
@@ -214,8 +216,17 @@ def register_dashboard_routes(
             return jsonify(artifact=artifact, status="missing")
         if not any(relative.as_posix() in manifest["artifacts"] for manifest in manifests):
             return jsonify(artifact=artifact, status="untracked")
+        publication = {}
+        if relative.as_posix() in REAL_PUBLICATION_ARTIFACTS:
+            try:
+                run_id = require_real_publication_rebuild(root)
+            except ValueError:
+                run_id = None
+            if run_id is not None:
+                manifests.sort(key=lambda manifest: manifest["run_id"] != run_id)
+            publication = {"publication_rebuild": run_id}
         match = lookup_rebuild(manifests, relative.as_posix(), sha256_file(path))
-        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match)
+        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match, **publication)
 
     app.add_url_rule("/api/rebuild-provenance", endpoint="rebuild_provenance", view_func=rebuild_provenance)
     app.add_url_rule("/sample", endpoint="sample_rebuild", view_func=sample_rebuild)
