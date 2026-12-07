@@ -327,6 +327,10 @@ def test_event_study_core_numbers_auto_populated(fixture_paths):
     assert "0.212" in rendered
     # US effective: mean_car=-0.0015 → -0.15%
     assert "-0.15%" in rendered
+    abstract = next(line for line in rendered.splitlines() if line.startswith("**摘要**"))
+    assert "美国公告窗 CAR[-1,+1] 均值为 +1.87%" in abstract
+    assert "中国生效窗 CAR[-1,+1] 均值为 +0.49%" in abstract
+    assert "双侧单样本 t 检验" in abstract
 
 
 def test_discussion_numbers_auto_derived_not_hardcoded(fixture_paths):
