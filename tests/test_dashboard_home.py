@@ -102,27 +102,42 @@ def test_build_highlights_keeps_current_cn_effective_discussion() -> None:
             "validation_error": "",
         },
     )
-    strongest = next(item for item in highlights if item["label"] == "最稳定证据")
-    discussion = next(item for item in highlights if item["label"] == "最值得讨论")
+    strongest = next(item for item in highlights if item["label"] == "美国公告窗")
+    discussion = next(item for item in highlights if item["label"] == "A 股生效窗")
     method = next(item for item in highlights if item["label"] == "识别含义")
 
-    assert (
-        strongest["headline"]
-        == "美股公告日仍有稳定短期正向效应，但更像被压缩后的公开信号。"
-    )
-    assert "提前交易显著压缩" in strongest["copy"]
-    assert discussion["headline"] == "A 股生效阶段更像独立制度场景，而不是美股镜像。"
-    assert "但统计上并不显著" in discussion["copy"]
-    assert "[0,+120] 窗口下调入与调出的 CAR 差异达到" in discussion["copy"]
-    assert (
-        "且统计显著。这说明 A 股市场不能机械套用美股的经典指数纳入叙事。"
-        not in discussion["copy"]
-    )
-    assert "制度摩擦更强" in discussion["copy"]
+    assert strongest["headline"] == "美股调入公告窗的平均 CAR 显著为正"
+    assert "n=255，CAR[-1,+1] 均值 +1.87%" in strongest["copy"]
+    assert "双侧单样本 t 检验" in strongest["copy"]
+    assert discussion["headline"] == "A 股调入生效窗的平均 CAR 与零差异不显著"
+    assert "CAR[0,+120] 的调入均值减调出均值为 -3.90%" in discussion["copy"]
+    assert "调入 n=137，调出 n=137" in discussion["copy"]
+    assert "源表未报告组间检验" in discussion["copy"]
     assert method["headline"] == "中国 RDD 已进入公开数据版证据链。"
     assert "公开重建口径" in method["copy"]
     assert "制度差异、套利约束和价格发现" in method["copy"]
     assert "来源：公开重建候选样本文件" in method["copy"]
+
+
+def test_highlights_follow_changed_us_result(tmp_path: Path) -> None:
+    for artifact in (dashboard_home.EVENT_STUDY_TABLE, dashboard_home.ASYMMETRY_TABLE):
+        path = tmp_path / artifact
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes((ROOT / artifact).read_bytes())
+    path = tmp_path / dashboard_home.EVENT_STUDY_TABLE
+    summary = pd.read_csv(path)
+    us = (summary["market"] == "US") & (summary["event_phase"] == "announce")
+    summary.loc[us, ["mean_car", "p_value"]] = [-0.005, 0.6]
+    summary.to_csv(path, index=False)
+
+    highlight = dashboard_home.build_highlights(tmp_path)[0]
+    assert "不显著" in highlight["headline"]
+    assert "-0.50%" in highlight["copy"]
+    assert "p=0.6" in highlight["copy"]
+
+    summary.loc[us, "p_value"] = 0.01
+    summary.to_csv(path, index=False)
+    assert "显著为负" in dashboard_home.build_highlights(tmp_path)[0]["headline"]
 
 
 def test_build_home_context_full_mode_assembles_and_caches_sections() -> None:

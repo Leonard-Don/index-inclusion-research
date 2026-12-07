@@ -880,14 +880,10 @@ def test_home_dashboard_supports_three_minute_mode() -> None:
 
 def test_highlights_copy_stays_consistent_with_current_cn_effective_results() -> None:
     highlights = dashboard.runtime.build_highlights()
-    discussion = next(item for item in highlights if item["label"] == "最值得讨论")
-    assert "但统计上并不显著" in discussion["copy"]
-    assert "[0,+120] 窗口下调入与调出的 CAR 差异达到" in discussion["copy"]
-    assert (
-        "且统计显著。这说明 A 股市场不能机械套用美股的经典指数纳入叙事。"
-        not in discussion["copy"]
-    )
-    assert "制度摩擦更强" in discussion["copy"]
+    discussion = next(item for item in highlights if item["label"] == "A 股生效窗")
+    assert "不显著" in discussion["headline"]
+    assert "CAR[0,+120]" in discussion["copy"]
+    assert "results/real_tables/asymmetry_summary.csv" in discussion["sources"]
 
 
 def test_paper_route_now_renders_brief_before_pdf() -> None:

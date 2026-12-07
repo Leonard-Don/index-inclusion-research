@@ -407,6 +407,7 @@ def _event_study_core_numbers(event_study_csv: Path) -> dict[str, Any]:
         out[f"{key_prefix}_car"] = _fmt_car(row.get("mean_car"))
         out[f"{key_prefix}_t"] = _fmt_t(row.get("t_stat"))
         out[f"{key_prefix}_p"] = _fmt_p(row.get("p_value"))
+        out[f"{key_prefix}_n"] = _coerce_int(row.get("n_events"))
 
     # n_events (inclusion=1, announce window) — one per market
     for market, key in (("CN", "cn_n"), ("US", "us_n")):
@@ -609,14 +610,14 @@ Shleifer (1986) 和 Harris & Gurel (1986) 证明指数成分调整会伴随可�
 
 ### 4.1 核心结果：公告窗与生效窗的比较
 
-本节为论文实证主线。主要结果（来自 `results/real_tables/event_study_summary.csv`）：
+本节使用 `results/real_tables/event_study_summary.csv` 中的调入事件（`inclusion=1`）。p 值来自均值与零比较的双侧单样本 t 检验。
 
 - 中国公告日 CAR[-1,+1] = {{ cn_announce_car or "待补" }}%（t={{ cn_announce_t or "待补" }}，p{{ cn_announce_p or "待补" }}，n={{ cn_n or "待补" }}）
 - 美国公告日 CAR[-1,+1] = {{ us_announce_car or "待补" }}%（t={{ us_announce_t or "待补" }}，p{{ us_announce_p or "待补" }}，n={{ us_n or "待补" }}）
-- 中国生效日 CAR[-1,+1] = {{ cn_effective_car or "待补" }}%（t={{ cn_effective_t or "待补" }}，p{{ cn_effective_p or "待补" }}，不显著）
-- 美国生效日 CAR[-1,+1] = {{ us_effective_car or "待补" }}%（t={{ us_effective_t or "待补" }}，p{{ us_effective_p or "待补" }}，不显著）
+- 中国生效日 CAR[-1,+1] = {{ cn_effective_car or "待补" }}%（t={{ cn_effective_t or "待补" }}，p{{ cn_effective_p or "待补" }}，n={{ cn_effective_n or "待补" }}）
+- 美国生效日 CAR[-1,+1] = {{ us_effective_car or "待补" }}%（t={{ us_effective_t or "待补" }}，p{{ us_effective_p or "待补" }}，n={{ us_effective_n or "待补" }}）
 
-完整表格与 CAR 路径图见本骨架 §4.1、以及 paper/tables/ 与 paper/figures/（导出 LaTeX 后对应 manuscript.tex §4.1 的表 1、图 1–4）。公告窗在中美两市场均显著为正，而生效窗均不显著，是本文最重要的三事实组合：有纳入效应、效应集中在公告阶段、跨制度公告窗量级接近。
+完整表格与 CAR 路径图见 paper/tables/ 与 paper/figures/。
 
 ---
 
@@ -806,9 +807,11 @@ def build_paper_skeleton(
         "cn_effective_car": event_study_numbers.get("cn_effective_car"),
         "cn_effective_t": event_study_numbers.get("cn_effective_t"),
         "cn_effective_p": event_study_numbers.get("cn_effective_p"),
+        "cn_effective_n": event_study_numbers.get("cn_effective_n"),
         "us_effective_car": event_study_numbers.get("us_effective_car"),
         "us_effective_t": event_study_numbers.get("us_effective_t"),
         "us_effective_p": event_study_numbers.get("us_effective_p"),
+        "us_effective_n": event_study_numbers.get("us_effective_n"),
         "cn_events": event_study_numbers.get("cn_events"),
         "us_events": event_study_numbers.get("us_events"),
         # §5.1 inclusion-vs-deletion asymmetry (announce window)

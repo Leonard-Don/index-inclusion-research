@@ -77,6 +77,8 @@ def test_build_report_text_includes_key_sections() -> None:
     assert "事件研究主结论" in report
     assert "机制检验摘要" in report
     assert "公告日" in report
+    assert "双侧单样本 t 检验" in report
+    assert "+2.10%`（n=3），t=`2.0000`，p=`0.08`，统计上不显著" in report
     assert "turnover_change" in report
 
 
