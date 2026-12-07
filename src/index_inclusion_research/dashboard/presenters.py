@@ -55,7 +55,7 @@ def nav_sections_for_mode(mode: ModeName) -> list[NavSection]:
 
 
 def available_hashes_for_mode(mode: ModeName) -> list[str]:
-    hashes = ["#overview", "#design", "#tracks", "#cross_market_asymmetry", "#limits"]
+    hashes = ["#overview", "#result-version", "#design", "#tracks", "#cross_market_asymmetry", "#limits"]
     if mode != "brief":
         hashes.extend(["#framework", "#supplement", "#paper_audit"])
     if mode == "full":
