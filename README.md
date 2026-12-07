@@ -19,7 +19,7 @@ It is deliberately a **descriptive** study, not a causal-claims paper — see [T
 ## TL;DR
 
 - **The question.** Index-inclusion is a classic "demand shock" laboratory: when CSI 300 / S&P 500 reshuffles, passive funds *must* buy the new names. The textbook prediction is a price pop. I test whether it happens, whether it reverses, and which mechanism drives it — across **two markets (CN + US)**.
-- **What I found.** The **announcement-window** effect is real and robust in the US (US announce `CAR[-1,+1] ≈ +1.3%`, permutation `p = 0.0002`, holds under event-clustered SE), marginal in China (`p ≈ 0.03`). But the **effective-day window is null everywhere** (`p > 0.27`), and **5 of 7 mechanism hypotheses are inconclusive**. That pattern — a shrinking, mostly-anticipated effect — is consistent with the *disappearing index effect* (Greenwood & Sammon, 2022), here **replicated cross-market**.
+- **What I found.** In the checked-in results, the US **announcement-window** effect is positive (US announce `CAR[-1,+1] ≈ +1.3%`, permutation `p = 0.0002`, holds under event-clustered SE), and the effect is marginal in China (`p ≈ 0.03`). The **effective-day window is null in both markets** (`p > 0.27`), and **5 of 7 mechanism hypotheses are inconclusive**. This pattern is consistent with the *disappearing index effect* (Greenwood & Sammon, 2022). These results predate the [matched-control correction](#rebuild-the-research).
 - **What it demonstrates.** Full-stack empirical research (event study, propensity-style matching with covariate balance, pseudo-event placebos, permutation tests, clustered SE, multiple-testing correction), a reproducible pipeline with automated quality gates, and — the part I care most about — **knowing and stating the limits of the data** rather than manufacturing significance.
 
 ---
@@ -103,19 +103,31 @@ There is no public hosted demo — run it locally (below).
 
 ---
 
-## Run it
+## Read the research
 
 ```bash
 make sync                      # install pinned deps from uv.lock (reproducible)
-index-inclusion-dashboard      # then open http://localhost:5001
-
-make rebuild                   # rebuild all 10 steps with real inputs
-make rebuild-sample            # rebuild the 8-step offline demo
-make verdicts                  # print the 7-hypothesis verdict table in the terminal
-make ci                        # lint + type-check + coverage gate + project health checks
+uv run index-inclusion-dashboard  # then open http://localhost:5001
 ```
 
-`make rebuild` requires real events, prices and benchmarks, and lists missing files before any step runs. `make rebuild-sample` uses demonstration data and skips HS300 RDD and cross-market asymmetry. Its generated data, tables and figures live in the ignored `results/sample/` directory. The dashboard shows the sample summary and provenance at `/sample`.
+The dashboard opens with the checked-in research results. Its conclusions section shows whether the current core tables match a successful real-data rebuild. Use `/?mode=brief` for a 3-minute read, `/?mode=full` for detailed checks, or `/paper/<id>` for a single paper and its source PDF when available.
+
+## Try the offline pipeline
+
+```bash
+uv run make rebuild-sample
+```
+
+The 8-step sample run uses demonstration data and skips HS300 RDD and cross-market asymmetry. Its generated data, tables and figures live in the ignored `results/sample/` directory. Open `/sample` in the dashboard for the sample results and provenance.
+
+## Rebuild the research
+
+```bash
+uv run make rebuild
+uv run make paper-rebuilt
+```
+
+`make rebuild` requires [real events, prices and benchmarks](data/raw/README.md) and lists missing files before any step runs.
 
 For a new real-data publication, run `make rebuild` followed by `make paper-rebuilt`. The packaging gate checks the raw-input hashes, dashboard's core tables and research summary against one successful real rebuild, then runs the paper audit. `make paper` also works with the checked-in publication artifacts.
 
@@ -123,7 +135,7 @@ Each rebuild writes a manifest under `results/rebuild_manifests/` with the profi
 
 Matched controls and their balance diagnostics use daily observations strictly before the configured reference date, which defaults to the announcement date. The committed research artifacts predate this matching correction and need a real-data rebuild to measure its impact.
 
-Dashboard modes: `/` (overview), `/?mode=brief` (3-min read), `/?mode=full` (everything), `/paper/<id>` (single-paper reader with the source PDF when available).
+Use `uv run make verdicts` to print the 7-hypothesis table and `uv run make ci` to run the local quality checks.
 
 ---
 

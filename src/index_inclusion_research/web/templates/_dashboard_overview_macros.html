@@ -379,9 +379,23 @@
 </section>
 {%- endmacro %}
 
-{% macro render_core_findings_section(abstract_lead, abstract_points, highlights) -%}
+{% macro render_core_findings_section(abstract_lead, abstract_points, highlights, publication_rebuild, missing_real_inputs) -%}
 <section class="section">
   {{ shared.render_section_head("核心发现", "核心结论", "提炼可直接用于汇报的核心结论，详实证据请参考下方图表。", "阅读提示", "建议按现象、机制、识别的逻辑顺序阅读，以快速构建完整的论证体系。") }}
+  <aside id="result-version" class="abstract-panel" aria-label="研究结果版本">
+    {% if publication_rebuild %}
+    <p><strong>核心结果表已匹配真实重建</strong> <code>{{ publication_rebuild }}</code></p>
+    {% else %}
+    <p><strong>当前核心结果表没有匹配的完整真实重建记录。</strong> 仓库随附的研究结果早于对照组匹配规则修正，修正对结论的影响待重建后核对。</p>
+    {% endif %}
+    {% if missing_real_inputs %}
+    <p>真实重建缺少 <code>{{ missing_real_inputs | map('replace', 'data/raw/', '') | join('、') }}</code>。将所需 CSV 放入原始数据目录后，运行 <code>uv run make rebuild</code>。</p>
+    {% endif %}
+    <p>
+      <a href="{{ url_for('rebuild_provenance', artifact='results/real_tables/research_summary.md') }}">核对当前研究摘要来源</a>
+      · <a href="{{ url_for('sample_rebuild') }}">用离线样本尝试复现流程</a>
+    </p>
+  </aside>
   {{ shared.render_abstract_panel(abstract_lead, abstract_points) }}
   {{ shared.render_highlight_grid(highlights) }}
 </section>

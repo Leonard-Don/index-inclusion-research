@@ -859,6 +859,9 @@ def test_home_dashboard_supports_three_minute_mode() -> None:
     assert "3 分钟汇报" in html
     assert "3 分钟汇报只保留样本摘要" in html
     assert "核心结论" in html
+    assert 'aria-label="研究结果版本"' in html
+    assert "核对当前研究摘要来源" in html
+    assert "用离线样本尝试复现流程" in html
     assert "三条主线，分别回答三个核心问题" in html
     assert "支撑文献" not in html
     assert 'data-section-key="framework"' not in html

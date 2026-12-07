@@ -147,19 +147,36 @@ REAL_PUBLICATION_ARTIFACTS = (
 )
 
 
-def require_real_publication_rebuild(root: Path) -> str:
-    """Find one successful real run covering current core publication artifacts."""
-    required = REAL_RAW_INPUTS + REAL_PUBLICATION_ARTIFACTS
-    missing = [relative for relative in required if not (root / relative).is_file()]
-    if missing:
-        raise ValueError(f"Missing real inputs or publication artifacts: {', '.join(missing)}")
-    digests = {relative: sha256_file(root / relative) for relative in required}
-    for manifest in load_rebuild_manifests(root):
-        if manifest["profile"] != "real" or manifest["exit_code"] != 0:
+def find_real_publication_rebuild(root: Path, *, verify_raw_inputs: bool) -> str | None:
+    """Match core table hashes without reading large market data on page loads."""
+    manifests = [
+        manifest for manifest in load_rebuild_manifests(root)
+        if manifest.get("profile") == "real" and manifest.get("exit_code") == 0
+    ]
+    if not manifests:
+        return None
+    required = REAL_PUBLICATION_ARTIFACTS + (REAL_RAW_INPUTS if verify_raw_inputs else ())
+    try:
+        digests = {relative: sha256_file(root / relative) for relative in required}
+    except OSError:
+        return None
+    for manifest in manifests:
+        if verify_raw_inputs and any(manifest["raw_inputs"].get(path) != digests[path] for path in REAL_RAW_INPUTS):
             continue
-        if all(manifest["raw_inputs"].get(path) == digests[path] for path in REAL_RAW_INPUTS) and all(
+        if all(
             manifest["artifacts"].get(path, {}).get("sha256") == digests[path]
             for path in REAL_PUBLICATION_ARTIFACTS
         ):
             return str(manifest["run_id"])
+    return None
+
+
+def require_real_publication_rebuild(root: Path) -> str:
+    """Find one successful real run covering current core publication artifacts."""
+    missing = [relative for relative in REAL_RAW_INPUTS + REAL_PUBLICATION_ARTIFACTS if not (root / relative).is_file()]
+    if missing:
+        raise ValueError(f"Missing real inputs or publication artifacts: {', '.join(missing)}")
+    run_id = find_real_publication_rebuild(root, verify_raw_inputs=True)
+    if run_id is not None:
+        return run_id
     raise ValueError("Current publication artifacts need one matching successful real rebuild. Run make rebuild.")

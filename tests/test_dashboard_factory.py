@@ -18,6 +18,7 @@ from index_inclusion_research.rebuild_provenance import (
     REAL_PUBLICATION_ARTIFACTS,
     REAL_RAW_INPUTS,
     RebuildManifest,
+    find_real_publication_rebuild,
 )
 
 
@@ -110,9 +111,13 @@ def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
     assert response["publication_rebuild"] == response["rebuild"]["run_id"] == complete.run_id
 
     write(REAL_RAW_INPUTS[0], "changed input")
+    assert find_real_publication_rebuild(tmp_path, verify_raw_inputs=False) == complete.run_id
     response = client.get("/api/rebuild-provenance", query_string={"artifact": artifact}).get_json()
     assert response["publication_rebuild"] is None
     assert response["rebuild"]["run_id"] == partial.run_id
+
+    write(REAL_PUBLICATION_ARTIFACTS[1], "changed table")
+    assert find_real_publication_rebuild(tmp_path, verify_raw_inputs=False) is None
 
 
 def test_register_dashboard_routes_uses_stable_endpoint_names() -> None:

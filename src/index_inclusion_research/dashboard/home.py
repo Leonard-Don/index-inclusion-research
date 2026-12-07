@@ -41,6 +41,10 @@ from index_inclusion_research.rdd_evidence import (
     rdd_evidence_tier,
     rdd_provenance_summary,
 )
+from index_inclusion_research.rebuild_provenance import (
+    REAL_RAW_INPUTS,
+    find_real_publication_rebuild,
+)
 from index_inclusion_research.results_snapshot import ResultsSnapshot, require_first_row
 
 
@@ -328,6 +332,8 @@ class DashboardHomeContextBuilder:
                 display_mode, "overview", current_open_panels
             ),
             "pap_meta": self.build_pap_meta(),
+            "publication_rebuild": find_real_publication_rebuild(self.root, verify_raw_inputs=False),
+            "missing_real_inputs": [path for path in REAL_RAW_INPUTS if not (self.root / path).is_file()],
             "asset_version": dashboard_asset_version(self.root),
             "use_echarts_test_stub": os.environ.get("DASHBOARD_ECHARTS_TEST_STUB")
             == "1",
