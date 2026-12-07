@@ -10,10 +10,10 @@
   <main class="shell">
     <p><a href="{{ url_for('home') }}">返回研究看板</a></p>
     <h1>离线样本重建</h1>
+    <p>此流程使用仓库附带的演示数据，用于检查代码能否运行。真实研究的结果请在研究看板查看。</p>
     {% if summary is none %}
-    <p>请先在项目目录运行 <code>make rebuild-sample</code>，再刷新此页。</p>
+    <p>请在项目目录运行 <code>uv run make rebuild-sample</code>，再刷新此页。</p>
     {% else %}
-    <p>以下结果来自随仓库提供的演示数据。</p>
     {% if rebuild and rebuild.profile == 'sample' %}
     <p>重建编号 <code>{{ rebuild.run_id }}</code></p>
     {% else %}

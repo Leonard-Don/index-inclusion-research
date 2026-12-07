@@ -482,6 +482,8 @@ class HomeContext(TypedDict):
     snapshot_meta: SnapshotMeta
     refresh_meta: RefreshStatusPayload
     pap_meta: PapMeta
+    publication_rebuild: str | None
+    missing_real_inputs: list[str]
     asset_version: str
     use_echarts_test_stub: bool
     refresh_status_url: str

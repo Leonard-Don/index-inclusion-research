@@ -191,7 +191,7 @@ def register_dashboard_routes(
         artifact = (SAMPLE_RESULTS / "tables/research_summary.md").as_posix()
         summary_path = root / artifact
         if not summary_path.is_file():
-            return render_template("sample_rebuild.html", summary=None), 404
+            return render_template("sample_rebuild.html", summary=None)
         rebuild = lookup_rebuild(load_rebuild_manifests(root), artifact, sha256_file(summary_path))
         return render_template(
             "sample_rebuild.html", artifact=artifact, rebuild=rebuild,
