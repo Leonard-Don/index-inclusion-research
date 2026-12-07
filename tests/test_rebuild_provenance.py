@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
+
 import pytest
 
+from index_inclusion_research.paper_bundle import build_paper_bundle
 from index_inclusion_research.rebuild_provenance import (
     REAL_PUBLICATION_ARTIFACTS,
     REAL_RAW_INPUTS,
@@ -68,8 +71,18 @@ def test_publication_requires_current_artifacts_from_one_successful_real_rebuild
 
     partial = RebuildManifest(tmp_path, "real", ["refresh"])
     partial.on_event("refresh", "start", None, None)
-    write(REAL_PUBLICATION_ARTIFACTS[0], "new summary")
+    write(REAL_PUBLICATION_ARTIFACTS[0], "original")
     partial.on_event("refresh", "finish", 0, 0.01)
     partial.finish(0)
+
+    bundle = build_paper_bundle(tmp_path, regenerate=False, require_real_rebuild=True)
+    manifest = json.loads(bundle.manifest.read_text(encoding="utf-8"))
+    assert manifest["publication_rebuild"] == run.run_id
+    report = next(item for item in manifest["artifacts"] if item["source"] == REAL_PUBLICATION_ARTIFACTS[0])
+    assert report["rebuild"]["run_id"] == run.run_id
+    assert (bundle.dest / report["target"]).read_text(encoding="utf-8") == "original"
+
+    write(REAL_PUBLICATION_ARTIFACTS[0], "new summary")
     with pytest.raises(ValueError, match="one matching successful real rebuild"):
-        require_real_publication_rebuild(tmp_path)
+        build_paper_bundle(tmp_path, regenerate=False, require_real_rebuild=True, force=True)
+    assert bundle.manifest.exists()

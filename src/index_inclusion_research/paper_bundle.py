@@ -47,6 +47,12 @@ def _section_specs(root: Path) -> tuple[BundleSection, ...]:
             sources=(root / "results" / "real_tables", root / "results" / "real_event_study"),
             glob_pattern="*.tex",
             explicit_files=(
+                "research_summary.md",
+                "results_manifest.csv",
+                "event_study_summary.csv",
+                "regression_models.csv",
+                "regression_coefficients.csv",
+                "cma_hypothesis_verdicts.csv",
                 "patell_bmp_summary.csv",
                 # PAP deviation audit (commit 48a22f0): every paper bundle
                 # snapshot ships the latest deviation report so reviewers
@@ -733,6 +739,7 @@ def _build_manifest(
     root: Path,
     records: list[CopyRecord],
     regenerated: dict[str, str],
+    publication_rebuild: str | None,
 ) -> dict[str, object]:
     """Build a machine-readable manifest of every copied artifact.
 
@@ -760,8 +767,12 @@ def _build_manifest(
             return path.resolve().as_posix()
 
     manifests = load_rebuild_manifests(root)
+    if publication_rebuild is not None:
+        manifests.sort(key=lambda manifest: manifest["run_id"] != publication_rebuild)
     artifacts: list[dict[str, object]] = []
     matched_runs: set[str] = set()
+    if publication_rebuild is not None:
+        matched_runs.add(publication_rebuild)
     for record in records:
         source = _rel_to_root(record.source)
         rebuild = lookup_rebuild(manifests, source, record.sha256)
@@ -783,6 +794,7 @@ def _build_manifest(
         "manifest_schema_version": 1,
         "artifact_count": len(artifacts),
         "regenerated": regenerated,
+        "publication_rebuild": publication_rebuild,
         "artifacts": artifacts,
         "rebuild_runs": [manifest for manifest in manifests if manifest["run_id"] in matched_runs],
     }
@@ -804,6 +816,7 @@ def build_paper_bundle(
     dest: Path | None = None,
     force: bool = False,
     regenerate: bool = True,
+    require_real_rebuild: bool = False,
 ) -> BundleResult:
     """Copy paper-grade artifacts into ``dest`` (default ``root/paper``).
 
@@ -816,6 +829,7 @@ def build_paper_bundle(
     that seed the destination with raw fixtures.
     """
     root = root or project_paths.project_root()
+    publication_rebuild = require_real_publication_rebuild(root) if require_real_rebuild else None
     dest = dest or (root / "paper")
 
     if dest.exists() and force:
@@ -844,6 +858,7 @@ def build_paper_bundle(
         root=root,
         records=all_records,
         regenerated=regenerated,
+        publication_rebuild=publication_rebuild,
     )
     manifest_path.write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
@@ -901,16 +916,16 @@ def _build_arg_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = _build_arg_parser()
     args = parser.parse_args(argv)
-    if args.require_real_rebuild:
-        try:
-            run_id = require_real_publication_rebuild(project_paths.project_root())
-        except ValueError as exc:
-            parser.error(str(exc))
-        print(f"Verified real publication rebuild: {run_id}")
     dest = Path(args.dest) if args.dest else None
-    result = build_paper_bundle(
-        dest=dest, force=args.force, regenerate=args.regenerate and not args.require_real_rebuild
-    )
+    try:
+        result = build_paper_bundle(
+            dest=dest,
+            force=args.force,
+            regenerate=args.regenerate,
+            require_real_rebuild=args.require_real_rebuild,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     print(f"Paper bundle written to {result.dest}")
     print(f"  files copied: {len(result.copies)}")
     print(f"  README: {result.readme}")
