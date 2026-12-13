@@ -35,6 +35,7 @@ from index_inclusion_research.dashboard.types import (
 from index_inclusion_research.paths import SAMPLE_RESULTS
 from index_inclusion_research.rebuild_provenance import (
     REAL_PUBLICATION_ARTIFACTS,
+    REAL_RAW_INPUTS,
     load_rebuild_manifests,
     lookup_rebuild,
     require_real_publication_rebuild,
@@ -193,17 +194,21 @@ def register_dashboard_routes(
         if not summary_path.is_file():
             return render_template("sample_rebuild.html", summary=None)
         rebuild = lookup_rebuild(load_rebuild_manifests(root), artifact, sha256_file(summary_path))
+        downloads = {
+            (SAMPLE_RESULTS / "tables" / name).as_posix(): label
+            for name, label in (
+                ("event_study_summary.csv", "事件研究结果 CSV"),
+                ("regression_coefficients.csv", "回归系数 CSV"),
+            )
+            if (root / SAMPLE_RESULTS / "tables" / name).is_file()
+        }
         return render_template(
             "sample_rebuild.html", artifact=artifact, rebuild=rebuild,
-            results_path=SAMPLE_RESULTS.as_posix(),
+            downloads=downloads,
             summary=summary_path.read_text(encoding="utf-8"),
         )
 
-    def rebuild_provenance():
-        manifests = load_rebuild_manifests(root)
-        artifact = request.args.get("artifact")
-        if not artifact:
-            return jsonify(runs=manifests)
+    def artifact_provenance(artifact: str):
         relative = Path(artifact)
         path = (root / relative).resolve()
         if (
@@ -211,11 +216,12 @@ def register_dashboard_routes(
             or ".." in relative.parts
             or not any(path.is_relative_to((root / folder).resolve()) for folder in ("data/processed", "results"))
         ):
-            return jsonify(error="Choose an artifact under data/processed or results"), 400
+            return {"error": "Choose an artifact under data/processed or results"}, 400
         if not path.is_file():
-            return jsonify(artifact=artifact, status="missing")
+            return {"artifact": artifact, "status": "missing"}, 200
+        manifests = load_rebuild_manifests(root)
         if not any(relative.as_posix() in manifest["artifacts"] for manifest in manifests):
-            return jsonify(artifact=artifact, status="untracked")
+            return {"artifact": artifact, "status": "untracked"}, 200
         publication = {}
         if relative.as_posix() in REAL_PUBLICATION_ARTIFACTS:
             try:
@@ -226,9 +232,28 @@ def register_dashboard_routes(
                 manifests.sort(key=lambda manifest: manifest["run_id"] != run_id)
             publication = {"publication_rebuild": run_id}
         match = lookup_rebuild(manifests, relative.as_posix(), sha256_file(path))
-        return jsonify(artifact=artifact, status="matched" if match else "changed", rebuild=match, **publication)
+        return {
+            "artifact": artifact, "status": "matched" if match else "changed", "rebuild": match, **publication
+        }, 200
+
+    def rebuild_provenance():
+        artifact = request.args.get("artifact")
+        if not artifact:
+            return jsonify(runs=load_rebuild_manifests(root))
+        payload, status = artifact_provenance(artifact)
+        return jsonify(payload), status
+
+    def research_provenance():
+        artifact = "results/real_tables/research_summary.md"
+        provenance, _ = artifact_provenance(artifact)
+        return render_template(
+            "research_provenance.html",
+            provenance=provenance,
+            missing_inputs=[path for path in REAL_RAW_INPUTS if not (root / path).is_file()],
+        )
 
     app.add_url_rule("/api/rebuild-provenance", endpoint="rebuild_provenance", view_func=rebuild_provenance)
+    app.add_url_rule("/provenance", endpoint="research_provenance", view_func=research_provenance)
     app.add_url_rule("/sample", endpoint="sample_rebuild", view_func=sample_rebuild)
     app.add_url_rule("/favicon.ico", endpoint="favicon", view_func=favicon_view, methods=["GET"])
     app.add_url_rule("/", endpoint="home", view_func=home_view, methods=["GET"])

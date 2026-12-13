@@ -42,7 +42,9 @@ def test_build_analyses_and_panel_keys() -> None:
 def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
     app = create_dashboard_app(
         import_name=__name__,
-        template_folder="/tmp/templates",
+        template_folder=str(
+            Path(__file__).resolve().parents[1] / "src/index_inclusion_research/web/templates"
+        ),
         static_folder="/tmp/static",
         static_url_path="/assets",
     )
@@ -68,7 +70,7 @@ def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
         serve_library_pdf_view=_ok,
     )
 
-    assert app.template_folder == "/tmp/templates"
+    assert Path(app.template_folder).name == "templates"
     assert app.static_folder.endswith("/tmp/static")
     rules = {rule.rule for rule in app.url_map.iter_rules()}
     assert "/" in rules
@@ -90,6 +92,17 @@ def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
 
+    client = app.test_client()
+    html = client.get("/provenance").get_data(as_text=True)
+    assert "摘要文件缺失" in html
+    assert "data/raw/real_prices.csv" in html
+    assert "查看当前研究摘要" not in html
+    write("results/sample/tables/research_summary.md", "Sample summary")
+    write("results/sample/tables/event_study_summary.csv", "Sample events")
+    html = client.get("/sample").get_data(as_text=True)
+    assert "事件研究结果 CSV" in html
+    assert "回归系数 CSV" not in html
+
     for relative in REAL_RAW_INPUTS:
         write(relative, "fixture input")
     complete = RebuildManifest(tmp_path, "real", ["build"])
@@ -106,15 +119,19 @@ def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
     partial.on_event("report", "finish", 0, 0.01)
     partial.finish(0)
 
-    client = app.test_client()
     response = client.get("/api/rebuild-provenance", query_string={"artifact": artifact}).get_json()
     assert response["publication_rebuild"] == response["rebuild"]["run_id"] == complete.run_id
+    html = client.get("/provenance").get_data(as_text=True)
+    assert "当前真实输入和核心结果表均与重建" in html
+    assert complete.run_id in html
 
     write(REAL_RAW_INPUTS[0], "changed input")
     assert find_real_publication_rebuild(tmp_path, verify_raw_inputs=False) == complete.run_id
     response = client.get("/api/rebuild-provenance", query_string={"artifact": artifact}).get_json()
     assert response["publication_rebuild"] is None
     assert response["rebuild"]["run_id"] == partial.run_id
+    html = client.get("/provenance").get_data(as_text=True)
+    assert "尚未匹配同一次完整的真实重建" in html
 
     write("results/real_tables/asymmetry_summary.csv", "changed table")
     assert find_real_publication_rebuild(tmp_path, verify_raw_inputs=False) is None
