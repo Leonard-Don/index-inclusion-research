@@ -229,12 +229,6 @@ class SupportPaperRecord(TypedDict, total=False):
     one_line_role: str
 
 
-class ActionLink(TypedDict, total=False):
-    label: str
-    href: str
-    target: str
-
-
 class PaperNavCard(TypedDict, total=False):
     kicker: str
     title: str
@@ -315,6 +309,7 @@ AnalysisResult: TypeAlias = TrackResult | FrameworkResult | SupplementResult
 
 
 class PaperDetailResult(BaseResult, total=False):
+    paper_id: str
     hero_aside_title: str
     hero_meta_items: list[MetaItem]
     hero_aside_copy: str
@@ -323,7 +318,8 @@ class PaperDetailResult(BaseResult, total=False):
     recommended_cards: list[PaperNavCard]
     evolution_nav_cards: list[PaperNavCard]
     evolution_nav_views: list[EvolutionNavView]
-    primary_actions: list[ActionLink]
+    has_local_pdf: bool
+    publisher_url: str
     verdict_citations: list[dict[str, object]]
     acronym_note: str
 

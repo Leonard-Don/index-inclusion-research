@@ -880,6 +880,7 @@ def load_paper_detail_result(
 
     return {
         "id": f"paper_{paper_id}",
+        "paper_id": paper_id,
         "title": f"{short_authors}（{paper.year_label}）",
         "description": paper.title,
         "subtitle": f"{academic_display_text(record.get('阵营', ''))} · {record.get('方法 / 关键词', '')}",
@@ -903,13 +904,8 @@ def load_paper_detail_result(
         "verdict_citations": verdict_citations,
         "acronym_note": "缩写说明：RDD 是断点回归设计；CAR 是累积异常收益；PAP 是裁决基线快照工具（用于追踪裁决稳定性，非预注册）；CMA 是跨市场不对称机制分析；CSI 300 指沪深300指数。",
         "figure_paths": [],
-        "primary_actions": [
-            {
-                "label": "查看原文 PDF",
-                "href": f"/paper/{paper_id}/pdf",
-                "target": "_blank",
-            }
-        ] if paper.exists else [],
+        "has_local_pdf": paper.exists,
+        "publisher_url": f"https://doi.org/{paper.doi}" if paper.doi else "",
         "output_dir": "",
     }
 
