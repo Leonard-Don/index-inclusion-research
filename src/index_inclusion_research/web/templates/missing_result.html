@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研究结果文件缺失</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <h1>研究结果文件缺失</h1>
+    <section class="abstract-panel">
+      <p>当前部署缺少 <code>{{ filename }}</code>。请在研究来源页查看重建状态和所需数据。</p>
+      <ul>
+        <li><a href="{{ url_for('research_provenance') }}">查看研究来源与重建说明</a></li>
+        <li><a href="{{ url_for('sample_rebuild') }}">打开离线样本</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

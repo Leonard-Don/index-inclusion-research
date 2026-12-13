@@ -29,6 +29,7 @@ from index_inclusion_research.dashboard.types import (
     RouteView,
     RunAllAnalyses,
 )
+from index_inclusion_research.results_snapshot import MissingResultsFile
 
 
 @dataclass(frozen=True)
@@ -207,16 +208,17 @@ def render_home(
     refresh_status_payload: RefreshStatusPayloadBuilder,
     refresh_status_url: str,
 ) -> RouteResponse:
-    return render_template(
-        "dashboard.html",
-        **runtime.build_home_context(
+    try:
+        context = runtime.build_home_context(
             display_mode=display_mode,
             current_open_panels=current_open_panels,
             mode_tabs_for_mode=mode_tabs_for_mode,
             refresh_status_payload=refresh_status_payload,
             refresh_status_url=refresh_status_url,
-        ),
-    )
+        )
+    except MissingResultsFile as error:
+        return render_template("missing_result.html", filename=error.path.name), 503
+    return render_template("dashboard.html", **context)
 
 
 def handle_refresh(
@@ -284,7 +286,9 @@ def serve_result_file(root: Path, subpath: str) -> RouteResponse:
     resolved_root = root.resolve()
     if resolved_root not in full_path.parents and full_path != resolved_root:
         abort(404)
-    if not full_path.exists() or not full_path.is_file():
+    if not full_path.is_file():
+        if full_path.is_relative_to(resolved_root / "results"):
+            return render_template("missing_result.html", filename=full_path.name), 404
         abort(404)
     return send_file(full_path)
 

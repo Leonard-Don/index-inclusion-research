@@ -18,6 +18,12 @@ _CSV_CACHE_LOCK = Lock()
 _CSV_CACHE: dict[tuple[str, bool], _CachedCsvFrame] = {}
 
 
+class MissingResultsFile(FileNotFoundError):
+    def __init__(self, path: Path) -> None:
+        super().__init__(f"Missing results snapshot file: {path}")
+        self.path = path
+
+
 def read_cached_csv(
     path: str | Path,
     *,
@@ -28,7 +34,7 @@ def read_cached_csv(
     if not csv_path.exists():
         if optional:
             return pd.DataFrame()
-        raise FileNotFoundError(f"Missing results snapshot file: {csv_path}")
+        raise MissingResultsFile(csv_path)
 
     resolved = csv_path.resolve()
     stat = resolved.stat()

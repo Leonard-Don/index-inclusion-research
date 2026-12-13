@@ -222,3 +222,34 @@ def test_build_dashboard_application_wires_services_routes_and_app() -> None:
     assert application.route_views.home.__name__ == "home"
     assert application.route_views.registration_kwargs()["home_view"] is application.route_views.home
     assert application.app is application.shell.app
+
+
+def test_missing_research_results_keep_provenance_and_sample_reachable(tmp_path: Path) -> None:
+    templates = Path(__file__).resolve().parents[1] / "src/index_inclusion_research/web/templates"
+    application = build_dashboard_application(
+        import_name=__name__,
+        root=tmp_path,
+        template_folder=str(templates),
+        static_folder=str(templates.parent / "static"),
+        run_price_pressure_track=lambda verbose=False: {},
+        run_demand_curve_track=lambda verbose=False: {},
+        run_identification_china_track=lambda verbose=False: {},
+        request_proxy=request,
+        url_builder=url_for,
+        time_module=time,
+        get_literature_paper=lambda paper_id: None,
+    )
+    client = application.app.test_client()
+    with application.app.test_request_context():
+        artifact_url = url_for("serve_result_file", subpath="results/real_tables/event_study_summary.csv")
+
+    for url, status in (("/", 503), (artifact_url, 404)):
+        response = client.get(url)
+        assert response.status_code == status
+        html = response.get_data(as_text=True)
+        assert "研究结果文件缺失" in html
+        assert 'href="/provenance"' in html
+        assert 'href="/sample"' in html
+        assert str(tmp_path) not in html
+    assert client.get("/provenance").status_code == 200
+    assert client.get("/sample").status_code == 200
