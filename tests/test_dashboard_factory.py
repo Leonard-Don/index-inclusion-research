@@ -116,7 +116,7 @@ def test_create_dashboard_app_and_register_routes(tmp_path: Path) -> None:
     assert response["publication_rebuild"] is None
     assert response["rebuild"]["run_id"] == partial.run_id
 
-    write(REAL_PUBLICATION_ARTIFACTS[1], "changed table")
+    write("results/real_tables/asymmetry_summary.csv", "changed table")
     assert find_real_publication_rebuild(tmp_path, verify_raw_inputs=False) is None
 
 

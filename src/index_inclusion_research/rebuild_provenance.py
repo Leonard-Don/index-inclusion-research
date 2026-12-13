@@ -132,10 +132,17 @@ def lookup_rebuild(
 REAL_RAW_INPUTS = tuple(
     f"data/raw/real_{name}.csv" for name in ("events", "prices", "benchmarks")
 )
+EVENT_STUDY_TABLE = "results/real_tables/event_study_summary.csv"
+LONG_WINDOW_TABLE = "results/real_tables/long_window_event_study_summary.csv"
+ASYMMETRY_TABLE = "results/real_tables/asymmetry_summary.csv"
+RDD_STATUS_TABLE = "results/literature/hs300_rdd/rdd_status.csv"
 REAL_PUBLICATION_ARTIFACTS = (
     "results/real_tables/research_summary.md",
     "results/real_tables/results_manifest.csv",
-    "results/real_tables/event_study_summary.csv",
+    EVENT_STUDY_TABLE,
+    LONG_WINDOW_TABLE,
+    ASYMMETRY_TABLE,
+    RDD_STATUS_TABLE,
     "results/real_tables/event_study_summary.tex",
     "results/real_tables/regression_models.csv",
     "results/real_tables/regression_coefficients.csv",

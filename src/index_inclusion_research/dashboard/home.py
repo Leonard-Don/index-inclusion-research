@@ -3,8 +3,11 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
+from math import isfinite
 from pathlib import Path
 from typing import Any, cast
+
+import pandas as pd
 
 from index_inclusion_research.dashboard import loaders as dashboard_loaders
 from index_inclusion_research.dashboard.types import (
@@ -42,6 +45,10 @@ from index_inclusion_research.rdd_evidence import (
     rdd_provenance_summary,
 )
 from index_inclusion_research.rebuild_provenance import (
+    ASYMMETRY_TABLE,
+    EVENT_STUDY_TABLE,
+    LONG_WINDOW_TABLE,
+    RDD_STATUS_TABLE,
     REAL_RAW_INPUTS,
     find_real_publication_rebuild,
 )
@@ -120,6 +127,26 @@ def build_overview_metrics(
     ]
 
 
+def _event_study_headline(label: str, row: pd.Series) -> str:
+    mean, p_value = float(row["mean_car"]), float(row["p_value"])
+    if not isfinite(mean) or not isfinite(p_value):
+        return f"{label}暂无可用的单样本 t 检验"
+    if p_value >= 0.05 or mean == 0:
+        return f"{label}的平均 CAR 与零差异不显著"
+    direction = "正" if mean > 0 else "负"
+    return f"{label}的平均 CAR 显著为{direction}"
+
+
+def _event_study_evidence(row: pd.Series) -> str:
+    mean, p_value = float(row["mean_car"]), float(row["p_value"])
+    mean_text = f"{mean:+.2%}" if isfinite(mean) else "未报告"
+    p_text = f"{p_value:.3g}" if isfinite(p_value) else "未报告"
+    return (
+        f"调入事件 n={int(row['n_events'])}，CAR{row['window']} 均值 {mean_text}。"
+        f"双侧单样本 t 检验（均值与零比较，显著性水平 5%），p={p_text}。"
+    )
+
+
 def build_highlights(
     root: Path,
     *,
@@ -127,8 +154,9 @@ def build_highlights(
     rdd_status: RddStatus | None = None,
 ) -> list[HighlightItem]:
     current_snapshot = snapshot or ResultsSnapshot(root)
-    summary = current_snapshot.csv("results", "real_tables", "event_study_summary.csv")
-    asymmetry = current_snapshot.csv("results", "real_tables", "asymmetry_summary.csv")
+    summary = current_snapshot.csv(EVENT_STUDY_TABLE)
+    asymmetry = current_snapshot.csv(ASYMMETRY_TABLE)
+    long_summary = current_snapshot.optional_csv(LONG_WINDOW_TABLE)
     current_rdd_status = rdd_status if rdd_status is not None else dashboard_loaders.load_rdd_status(root)
     us_announce = require_first_row(
         summary.loc[
@@ -154,18 +182,21 @@ def build_highlights(
         ],
         context="CN effective asymmetry",
     )
-    if float(cn_effective["p_value"]) < 0.05:
-        cn_discussion = (
-            f"中国 A 股在生效日 CAR[-1,+1] 平均值为 {cn_effective['mean_car']:.2%}，"
-            "且统计显著，说明 A 股不能机械套用美股经典指数纳入叙事，更像一个制度摩擦更强的独立场景。"
-        )
-    else:
-        cn_discussion = (
-            f"中国 A 股在生效日 CAR[-1,+1] 平均值为 {cn_effective['mean_car']:.2%}，"
-            f"但统计上并不显著；[0,+120] 窗口下调入与调出的 CAR 差异达到 "
-            f"{cn_effective_asymmetry['asymmetry_car_p0_p120']:.2%}，"
-            "说明关键分化更多出现在生效后的长期路径，也更符合套利更慢、制度摩擦更强的市场图景。"
-        )
+    long_counts = ""
+    if not long_summary.empty:
+        long_cn = long_summary.loc[
+            (long_summary["market"] == "CN")
+            & (long_summary["event_phase"] == "effective")
+            & (long_summary["window_slug"] == "p0_p120")
+        ].set_index("inclusion")["n_events"]
+        if 1 in long_cn.index and 0 in long_cn.index:
+            long_counts = f"（调入 n={int(long_cn[1])}，调出 n={int(long_cn[0])}）"
+    long_gap = float(cn_effective_asymmetry["asymmetry_car_p0_p120"])
+    long_copy = (
+        f"生效日 CAR[0,+120] 的调入均值减调出均值为 {long_gap:+.2%}{long_counts}。"
+        "该差值为描述性比较，源表未报告组间检验。"
+        if isfinite(long_gap) else "源表暂无生效日 CAR[0,+120] 的组间差值。"
+    )
     if current_rdd_status["mode"] == "real":
         method_headline = "中国 RDD 已进入正式边界样本口径。"
         method_copy = (
@@ -196,14 +227,17 @@ def build_highlights(
         method_copy = f"{method_copy} 当前来源为 {provenance_summary}。"
     return [
         {
-            "label": "最稳定证据",
-            "headline": "美股公告日仍有稳定短期正向效应，但更像被压缩后的公开信号。",
-            "copy": f"美国公告日 CAR[-1,+1] 均值为 {us_announce['mean_car']:.2%}，p 值为 {us_announce['p_value']:.4f}，仍是整套结果里最稳定的短期正向证据；更合理的解释是短期冲击仍在，但可见超额收益已被更成熟的提前交易显著压缩。",
+            "label": "美国公告窗",
+            "headline": _event_study_headline("美股调入公告窗", us_announce),
+            "copy": _event_study_evidence(us_announce),
+            "sources": [EVENT_STUDY_TABLE],
         },
         {
-            "label": "最值得讨论",
-            "headline": "A 股生效阶段更像独立制度场景，而不是美股镜像。",
-            "copy": cn_discussion,
+            "label": "A 股生效窗",
+            "headline": _event_study_headline("A 股调入生效窗", cn_effective),
+            "copy": f"{_event_study_evidence(cn_effective)} {long_copy}",
+            "sources": [EVENT_STUDY_TABLE, ASYMMETRY_TABLE]
+            + ([LONG_WINDOW_TABLE] if not long_summary.empty else []),
         },
         {
             "label": "识别含义",
@@ -211,6 +245,7 @@ def build_highlights(
             "copy": method_copy.replace("当前首页展示的不再只是方法框架。", "")
             .replace("当前来源为 ", "来源：")
             .strip(),
+            "sources": [RDD_STATUS_TABLE] if (root / RDD_STATUS_TABLE).is_file() else [],
         },
     ]
 

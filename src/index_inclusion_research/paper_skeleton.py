@@ -407,6 +407,7 @@ def _event_study_core_numbers(event_study_csv: Path) -> dict[str, Any]:
         out[f"{key_prefix}_car"] = _fmt_car(row.get("mean_car"))
         out[f"{key_prefix}_t"] = _fmt_t(row.get("t_stat"))
         out[f"{key_prefix}_p"] = _fmt_p(row.get("p_value"))
+        out[f"{key_prefix}_n"] = _coerce_int(row.get("n_events"))
 
     # n_events (inclusion=1, announce window) — one per market
     for market, key in (("CN", "cn_n"), ("US", "us_n")):
@@ -545,7 +546,7 @@ _TEMPLATE = r"""# 指数纳入溢价集中在公告窗还是生效窗？来自�
 
 **作者**: 作者待补（投稿前替换为作者姓名与单位）
 **日期**: {{ generated_date }}
-**摘要**: 本文用统一的事件研究口径，描述性地比较指数纳入溢价在公告窗与生效窗的时序分布，以及该格局在中国（沪深300）与美国（标普500）两个制度环境中的异同。样本覆盖 {{ sample_size_summary }}。三组稳健的经验事实：（1）公告窗 CAR[-1,+1] 在中美两市场均显著为正；（2）生效窗 CAR 在两市场均约为零、不显著；（3）两市场公告窗量级接近。这一"公告强、生效弱、跨制度相近"的格局与信息/认证渠道的预测一致，并复制了 Greenwood & Sammon (2022) "消失的指数效应"在中国市场的表现。**本文是描述性研究，不主张因果识别**：生效窗约为零也与需求被套利者提前定价相容，本文不以单一窗口排除需求压力渠道。作为透明性，我们披露结论对数据口径的敏感性——将 A 股行情由免费源切换为持牌 Tushare 数据后，两条事后机制假说（涨跌停、被动 AUM）的判定即由"支持"翻转为"证据不足"，说明机制层结论脆弱、仅作附录探索性证据。
+**摘要**: 本文比较指数调入事件在中国（沪深300）与美国（标普500）公告窗和生效窗的累计异常收益。样本覆盖 {{ sample_size_summary }}。{% if us_announce_car and us_announce_p %}美国公告窗 CAR[-1,+1] 均值为 {{ us_announce_car }}%（n={{ us_n or "待补" }}，p{{ us_announce_p }}）。{% endif %}{% if cn_effective_car and cn_effective_p %}中国生效窗 CAR[-1,+1] 均值为 {{ cn_effective_car }}%（n={{ cn_effective_n or "待补" }}，p{{ cn_effective_p }}）。{% endif %}p 值来自双侧单样本 t 检验。本文是描述性研究，不主张因果识别。附录报告机制检验对 A 股行情数据源的敏感性。
 
 ---
 
@@ -601,7 +602,7 @@ Shleifer (1986) 和 Harris & Gurel (1986) 证明指数成分调整会伴随可�
 
 ### 3.3 识别策略：公告窗与生效窗的跨市场分解
 
-关键识别逻辑是：信息渠道预测公告窗显著、生效窗约为零、中美量级相近；需求压力渠道预测生效窗显著，且美国因被动规模更大应出现更强反应。本文承认该设计仍是描述性事件研究，不是严格准实验；生效窗约为零也可能由套利者提前交易、市场深度吸收或数据窗口选择共同造成。因此本文把结论限定为“当前证据更支持公告阶段定价”，而不是排除所有需求压力机制。
+信息渠道预测公告窗显著、生效窗约为零、中美量级相近；需求压力渠道预测生效窗显著，且美国因被动规模更大应出现更强反应。生效窗接近零时，套利者提前交易、市场深度吸收或数据窗口选择也可产生相似结果。该设计估计各事件窗口的平均反应。
 
 ---
 
@@ -609,14 +610,14 @@ Shleifer (1986) 和 Harris & Gurel (1986) 证明指数成分调整会伴随可�
 
 ### 4.1 核心结果：公告窗与生效窗的比较
 
-本节为论文实证主线。主要结果（来自 `results/real_tables/event_study_summary.csv`）：
+本节使用 `results/real_tables/event_study_summary.csv` 中的调入事件（`inclusion=1`）。p 值来自均值与零比较的双侧单样本 t 检验。
 
 - 中国公告日 CAR[-1,+1] = {{ cn_announce_car or "待补" }}%（t={{ cn_announce_t or "待补" }}，p{{ cn_announce_p or "待补" }}，n={{ cn_n or "待补" }}）
 - 美国公告日 CAR[-1,+1] = {{ us_announce_car or "待补" }}%（t={{ us_announce_t or "待补" }}，p{{ us_announce_p or "待补" }}，n={{ us_n or "待补" }}）
-- 中国生效日 CAR[-1,+1] = {{ cn_effective_car or "待补" }}%（t={{ cn_effective_t or "待补" }}，p{{ cn_effective_p or "待补" }}，不显著）
-- 美国生效日 CAR[-1,+1] = {{ us_effective_car or "待补" }}%（t={{ us_effective_t or "待补" }}，p{{ us_effective_p or "待补" }}，不显著）
+- 中国生效日 CAR[-1,+1] = {{ cn_effective_car or "待补" }}%（t={{ cn_effective_t or "待补" }}，p{{ cn_effective_p or "待补" }}，n={{ cn_effective_n or "待补" }}）
+- 美国生效日 CAR[-1,+1] = {{ us_effective_car or "待补" }}%（t={{ us_effective_t or "待补" }}，p{{ us_effective_p or "待补" }}，n={{ us_effective_n or "待补" }}）
 
-完整表格与 CAR 路径图见本骨架 §4.1、以及 paper/tables/ 与 paper/figures/（导出 LaTeX 后对应 manuscript.tex §4.1 的表 1、图 1–4）。公告窗在中美两市场均显著为正，而生效窗均不显著，是本文最重要的三事实组合：有纳入效应、效应集中在公告阶段、跨制度公告窗量级接近。
+完整表格与 CAR 路径图见 paper/tables/ 与 paper/figures/。
 
 ---
 
@@ -665,11 +666,11 @@ Shleifer (1986) 和 Harris & Gurel (1986) 证明指数成分调整会伴随可�
 
 ### 6.1 主要结论
 
-第一，中美纳入事件均存在显著正向公告窗 CAR，说明指数纳入效应并未消失。第二，生效窗 CAR 在两国市场均不显著，说明当前样本不支持“生效日机械买盘是主要来源”的强叙事。第三，中美公告窗量级接近，尽管两国被动资金规模、交易制度和投资者结构差异显著；这一事实更符合公告阶段信息、认证、注意力和制度约束共同定价的解释。
+第 4.1 节列出中美调入事件在公告窗和生效窗的均值与检验结果。各行检验的是该市场和窗口的 CAR 均值是否为零。跨市场或跨窗口的差异需要直接比较并单独检验。
 
 ### 6.2 实务与研究启示
 
-对投资者而言，纳入事件更应被理解为公告期信息冲击和预期重估，而非可机械追逐的生效日买盘。对研究者而言，下一步应优先改进历史市值、自由流通口径和中国被动 AUM 数据，并把 HS300 RDD 扩展到更多批次后再作为主识别设计。对本文而言，最稳妥的表述是：指数纳入公告带来短期价格反应，但该反应的机制不是单一被动买盘，而是信息、关注、套利和制度约束的组合。
+历史市值、自由流通口径和中国被动 AUM 的数据覆盖限制了机制比较。增加 HS300 历史候选批次可进一步检验边界样本的识别假设。
 
 ---
 
@@ -806,9 +807,11 @@ def build_paper_skeleton(
         "cn_effective_car": event_study_numbers.get("cn_effective_car"),
         "cn_effective_t": event_study_numbers.get("cn_effective_t"),
         "cn_effective_p": event_study_numbers.get("cn_effective_p"),
+        "cn_effective_n": event_study_numbers.get("cn_effective_n"),
         "us_effective_car": event_study_numbers.get("us_effective_car"),
         "us_effective_t": event_study_numbers.get("us_effective_t"),
         "us_effective_p": event_study_numbers.get("us_effective_p"),
+        "us_effective_n": event_study_numbers.get("us_effective_n"),
         "cn_events": event_study_numbers.get("cn_events"),
         "us_events": event_study_numbers.get("us_events"),
         # §5.1 inclusion-vs-deletion asymmetry (announce window)

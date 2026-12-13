@@ -62,6 +62,8 @@ def build_report_text(
         lines.append("")
     lines.append("## 一、事件研究主结论")
     lines.append("")
+    lines.append("以下为调入事件（`inclusion=1`）。p 值采用双侧单样本 t 检验，检验平均 CAR 是否为零，显著性水平为 5%。")
+    lines.append("")
 
     announce_rows = _best_row(event_summary, "announce", "m1_p1")
     effective_rows = _best_row(event_summary, "effective", "m1_p1")
@@ -71,11 +73,14 @@ def build_report_text(
             lines.append(f"- {phase_name}：当前没有可用结果。")
             continue
         for row in phase_rows.itertuples(index=False):
-            direction = "正向" if row.mean_car > 0 else "负向"
-            significance = "显著" if pd.notna(row.p_value) and row.p_value < 0.10 else "不显著"
+            test = "未报告检验结果"
+            if pd.notna(row.p_value):
+                significance = "显著" if row.p_value < 0.05 else "不显著"
+                test = f"t=`{_fmt(row.t_stat)}`，p=`{row.p_value:.3g}`，统计上{significance}"
+            mean = f"{row.mean_car:+.2%}" if pd.notna(row.mean_car) else "未报告"
+            n_events = _fmt(getattr(row, "n_events", None), digits=0)
             lines.append(
-                f"- {row.market} 市场在{phase_name} `CAR[-1,+1]` 的平均值为 `{_fmt(row.mean_car)}`，"
-                f"方向为{direction}，t 值为 `{_fmt(row.t_stat)}`，p 值为 `{_fmt(row.p_value)}`，统计上{significance}。"
+                f"- {row.market} 市场{phase_name} `CAR[-1,+1]` 均值为 `{mean}`（n={n_events}），{test}。"
             )
 
     lines.append("")

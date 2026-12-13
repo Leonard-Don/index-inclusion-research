@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping, MutableMapping
 from pathlib import Path
-from typing import Any, Literal, Protocol, TypeAlias, TypedDict
+from typing import Any, Literal, NotRequired, Protocol, TypeAlias, TypedDict
 
 import pandas as pd
 from flask.typing import ResponseReturnValue
@@ -50,6 +50,7 @@ class HighlightItem(TypedDict):
     label: str
     headline: str
     copy: str
+    sources: NotRequired[list[str]]
 
 
 class SummaryCard(TypedDict, total=False):

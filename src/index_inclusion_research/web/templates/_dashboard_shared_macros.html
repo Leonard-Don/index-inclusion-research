@@ -55,6 +55,13 @@
       <div class="headline">{{ item.headline }}</div>
     </div>
     <div class="copy">{{ item["copy"] }}</div>
+    {% if item.sources %}
+    <ul class="copy">
+      {% for source in item.sources %}
+      <li><a href="{{ url_for('serve_result_file', subpath=source) }}">{{ source.rsplit('/', 1)[-1] }}</a></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
   </div>
   {% endfor %}
 </div>
