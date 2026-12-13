@@ -189,10 +189,11 @@ class LiteraturePaper:
     # citation evidence. Empty tuple means no within-library predecessor
     # link. Stored as a tuple so the dataclass stays frozen.
     related_paper_ids: tuple[str, ...] = ()
+    doi: str | None = None
 
     @property
     def exists(self) -> bool:
-        return self.pdf_path.exists()
+        return self.pdf_path.is_file()
 
     @property
     def camp_order(self) -> int:
@@ -218,6 +219,7 @@ PAPER_LIBRARY: tuple[LiteraturePaper, ...] = (
         / "con"
         / "1986_Harris_Gurel_Price_and_Volume_Effects_SP500.pdf",
         related_paper_ids=(),  # 1986 seminal price-pressure piece; no within-library predecessor.
+        doi="10.1111/j.1540-6261.1986.tb04550.x",
     ),
     LiteraturePaper(
         paper_id="shleifer_1986",
@@ -469,6 +471,7 @@ PAPER_LIBRARY: tuple[LiteraturePaper, ...] = (
         pdf_path=PDF_ROOT
         / "pro"
         / "2014_Chang_Hong_Liskovich_Price_Effects_of_Stock_Market_Indexing.pdf",
+        doi="10.1093/rfs/hhu041",
         related_paper_ids=(
             "shleifer_1986",
             "harris_gurel_1986",
@@ -491,6 +494,7 @@ PAPER_LIBRARY: tuple[LiteraturePaper, ...] = (
         one_line_role="把指数效应问题重新放回 A 股制度环境里的长期异象文献。",
         practical_use="适用于说明 A 股长期效应需要用公司特异性风险、管理者过度自信与国有股权结构三条机制共同解释，不能简单照搬美股叙事。",
         pdf_path=PDF_ROOT / "pro" / "1-s2.0-S0927538X2100158X-main.pdf",
+        doi="10.1016/j.pacfin.2021.101651",
         related_paper_ids=(
             "shleifer_1986",
             "harris_gurel_1986",

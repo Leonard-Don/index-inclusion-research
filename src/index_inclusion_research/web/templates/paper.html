@@ -48,11 +48,16 @@
             {% endif %}
           </div>
           <div class="hero-actions">
-            {% for action in current.primary_actions or [] %}
-            <a class="btn {% if loop.first %}primary{% else %}secondary{% endif %}" href="{{ action.href }}" {% if action.target %}target="{{ action.target }}"{% endif %}{% if action.target == '_blank' %} rel="noopener noreferrer"{% endif %}>{{ action.label }}</a>
-            {% endfor %}
+            {% if current.has_local_pdf %}
+            <a class="btn primary" href="{{ url_for('serve_library_pdf', paper_id=current.paper_id) }}" target="_blank" rel="noopener noreferrer">查看原文 PDF</a>
+            {% elif current.publisher_url %}
+            <a class="btn primary" href="{{ current.publisher_url }}" target="_blank" rel="noopener noreferrer">查看出版方页面</a>
+            {% endif %}
             <a class="btn secondary" href="{{ url_for('home', _anchor='framework') }}">返回文献框架</a>
           </div>
+          {% if not current.has_local_pdf %}
+          <p class="note">当前文献库未收录原文 PDF。</p>
+          {% endif %}
           {% if current.summary_paragraphs %}
           <div class="hero-summary">
             {% for paragraph in current.summary_paragraphs %}
@@ -270,7 +275,7 @@
         </div>
         {% endfor %}
       </div>
-      <div class="note">{% if current.primary_actions %}可通过上方 PDF 入口核对原文细节。{% endif %}本页侧重阐述该文献在争论链条中的站位及其对本项目的价值。</div>
+      <div class="note">本页侧重阐述该文献在争论链条中的站位及其对本项目的价值。</div>
     </section>
     <a class="back-to-top" href="#main-content" aria-label="返回页面顶部">返回顶部</a>
   </main>

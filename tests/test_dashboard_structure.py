@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -14,6 +15,8 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 import index_inclusion_research.dashboard.app as dashboard
+from index_inclusion_research.dashboard import content as dashboard_content
+from index_inclusion_research.literature_catalog import get_literature_paper
 from index_inclusion_research.literature_dashboard import parse_dashboard_args
 
 
@@ -903,7 +906,8 @@ def test_paper_route_now_renders_brief_before_pdf() -> None:
     assert "首页总览" in html
     assert "返回文献框架" in html
     assert "查看原文 PDF" not in html
-    assert "PDF 入口" not in html
+    assert "当前文献库未收录原文 PDF" in html
+    assert 'href="https://doi.org/10.1111/j.1540-6261.1986.tb04550.x"' in html
     assert "识别对象" in html
     assert "挑战的假设" in html
     assert "争论推进" in html
@@ -937,6 +941,30 @@ def test_paper_route_now_renders_brief_before_pdf() -> None:
 
     pdf_response = client.get("/paper/harris_gurel_1986/pdf")
     assert pdf_response.status_code == 404
+
+
+def test_paper_original_link_follows_attachment_and_doi_availability(
+    tmp_path, monkeypatch,
+) -> None:
+    paper_id = "harris_gurel_1986"
+    paper = get_literature_paper(paper_id)
+    assert paper is not None
+    local_pdf = tmp_path / "original.pdf"
+    monkeypatch.setattr(
+        dashboard_content, "get_literature_paper", lambda _: replace(paper, pdf_path=local_pdf, doi=None),
+    )
+    client = dashboard.app.test_client()
+
+    html = client.get(f"/paper/{paper_id}").get_data(as_text=True)
+    assert "当前文献库未收录原文 PDF" in html
+    assert "查看出版方页面" not in html
+    assert f'href="/paper/{paper_id}/pdf"' not in html
+
+    local_pdf.write_bytes(b"%PDF-1.4\nfixture")
+    html = client.get(f"/paper/{paper_id}").get_data(as_text=True)
+    assert "查看原文 PDF" in html
+    assert f'href="/paper/{paper_id}/pdf"' in html
+    assert "当前文献库未收录原文 PDF" not in html
 
 
 def test_paper_static_assets_are_served() -> None:

@@ -123,7 +123,8 @@ def test_load_paper_detail_result_builds_navigation_and_actions() -> None:
         "track",
         "stance",
     ]
-    assert result["primary_actions"] == []
+    assert result["paper_id"] == "harris_gurel_1986"
+    assert result["publisher_url"] == "https://doi.org/10.1111/j.1540-6261.1986.tb04550.x"
     assert "·" in result["subtitle"]
     assert result["hero_aside_title"]
     assert any(item["label"] == "研究主线" for item in result["hero_meta_items"])
