@@ -154,7 +154,7 @@
         <div class="refresh-status-meta-card refresh-status-meta-card-wide">
           <div class="refresh-status-meta-label">快照说明</div>
           <div class="refresh-status-meta-copy" data-refresh-snapshot-copy-detail>{{ refresh_meta.snapshot_copy or "—" }}</div>
-          <a href="{{ url_for('rebuild_provenance', artifact='results/real_tables/research_summary.md') }}">查看真实研究摘要来源</a>
+          <a href="{{ url_for('research_provenance') }}">查看真实研究摘要来源</a>
           <a href="{{ url_for('rebuild_provenance') }}">查看重建来源清单</a>
         </div>
         <div class="refresh-status-meta-card refresh-status-meta-card-wide">
@@ -392,7 +392,7 @@
     <p>真实重建缺少 <code>{{ missing_real_inputs | map('replace', 'data/raw/', '') | join('、') }}</code>。将所需 CSV 放入原始数据目录后，运行 <code>uv run make rebuild</code>。</p>
     {% endif %}
     <p>
-      <a href="{{ url_for('rebuild_provenance', artifact='results/real_tables/research_summary.md') }}">核对当前研究摘要来源</a>
+      <a href="{{ url_for('research_provenance') }}">核对当前研究摘要来源</a>
       · <a href="{{ url_for('sample_rebuild') }}">用离线样本尝试复现流程</a>
     </p>
   </aside>

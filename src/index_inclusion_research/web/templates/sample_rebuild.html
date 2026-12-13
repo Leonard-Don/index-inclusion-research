@@ -20,10 +20,14 @@
     <p>当前摘要没有匹配的样本重建记录。</p>
     {% endif %}
     <ul>
-      <li><a href="{{ url_for('rebuild_provenance', artifact=artifact) }}">查看摘要溯源</a></li>
-      <li><a href="{{ url_for('serve_result_file', subpath=results_path ~ '/tables/event_study_summary.csv') }}">事件研究结果 CSV</a></li>
-      <li><a href="{{ url_for('serve_result_file', subpath=results_path ~ '/tables/regression_coefficients.csv') }}">回归系数 CSV</a></li>
+      {% for path, label in downloads.items() %}
+      <li><a href="{{ url_for('serve_result_file', subpath=path) }}">{{ label }}</a></li>
+      {% endfor %}
     </ul>
+    {% if downloads | length < 2 %}
+    <p>部分结果表缺失。运行 <code>uv run make rebuild-sample</code> 重新生成。</p>
+    {% endif %}
+    <p><a href="{{ url_for('rebuild_provenance', artifact=artifact) }}">摘要溯源 JSON</a></p>
     <pre style="white-space: pre-wrap">{{ summary }}</pre>
     {% endif %}
   </main>

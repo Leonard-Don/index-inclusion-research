@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>研究摘要来源</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <p><a href="{{ url_for('home', _anchor='result-version') }}">返回研究结论</a></p>
+    <h1>研究摘要来源</h1>
+    <section class="abstract-panel" aria-labelledby="summary-status">
+      <h2 id="summary-status">当前摘要</h2>
+      {% if provenance.status == 'matched' %}
+      <p>摘要与重建 <code>{{ provenance.rebuild.run_id }}</code> 的记录一致。</p>
+      {% elif provenance.status == 'changed' %}
+      <p>摘要文件与已记录的重建版本有差异。</p>
+      {% elif provenance.status == 'missing' %}
+      <p>摘要文件缺失。</p>
+      {% else %}
+      <p>已有摘要文件尚无重建记录。</p>
+      {% endif %}
+      {% if provenance.status != 'missing' %}
+      <p><a href="{{ url_for('serve_result_file', subpath=provenance.artifact) }}">查看当前研究摘要</a></p>
+      {% endif %}
+    </section>
+    <section class="abstract-panel" aria-labelledby="publication-status">
+      <h2 id="publication-status">真实研究重建</h2>
+      {% if provenance.publication_rebuild %}
+      <p>当前真实输入和核心结果表均与重建 <code>{{ provenance.publication_rebuild }}</code> 一致。</p>
+      {% else %}
+      <p>当前真实输入和核心结果表尚未匹配同一次完整的真实重建。</p>
+      {% if missing_inputs %}
+      <p>请先恢复缺失的原始数据：</p>
+      <ul>
+        {% for path in missing_inputs %}
+        <li><code>{{ path }}</code></li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      <p>输入就绪后，在项目目录运行 <code>uv run make rebuild</code>。</p>
+      {% endif %}
+      <p><a href="{{ url_for('sample_rebuild') }}">用离线样本尝试复现流程</a></p>
+    </section>
+    <p><a href="{{ url_for('rebuild_provenance', artifact=provenance.artifact) }}">摘要溯源 JSON</a></p>
+  </main>
+</body>
+</html>
